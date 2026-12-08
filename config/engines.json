@@ -1,0 +1,602 @@
+{
+  "note": "Motor kaydı (V10 uyum şartı). Her motorun görevi, girdisi, hazineye kalıcı çıktısı (outputs: tablo ya da tablo:filtre), bağımlılıkları, yedek yolu ve nerede çalıştığı. Katkı, run_ledger'da her çalışmada outputs sayımlarının farkıyla ölçülür. status: aktif | pilot-arşivi | kurulu-değil. Kurulu olmayan teknoloji kurulu sayılmaz; eşik docs/ARCHITECTURE_V10.md.",
+  "engines": [
+    {
+      "name": "source_intake",
+      "role": "Kaynak okuma (RSS/Atom, sitemap)",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "config/global_sources.json"
+      ],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "Başarısız kaynak atlanır; devre kesici run_ledger'da"
+    },
+    {
+      "name": "content_intake",
+      "role": "Makale metni (HTML + Trafilatura)",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "source-intake.json"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "source_intake"
+      ],
+      "fallback": "HTML yolu yetersizse Trafilatura; ikisi de olmazsa kayıt 'failed'"
+    },
+    {
+      "name": "corroboration",
+      "role": "Olası bağımsız doğrulama (başlık benzerliği)",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "source-intake.json"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "source_intake"
+      ],
+      "fallback": "Yok; boş liste"
+    },
+    {
+      "name": "research_scoring",
+      "role": "Editör önceliği",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "content-report.json",
+        "corroboration-report.json"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "content_intake",
+        "corroboration"
+      ],
+      "fallback": "Yok"
+    },
+    {
+      "name": "seo_preview",
+      "role": "Başlık/açıklama önizlemesi",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "source-intake.json"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "source_intake"
+      ],
+      "fallback": "Yok (çıktısı kullanılmıyor: denetim D1)"
+    },
+    {
+      "name": "research_memory",
+      "role": "Sürümlü haber hafızası",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "source-intake.json"
+      ],
+      "outputs": [
+        "intake_versions",
+        "intake_sightings"
+      ],
+      "depends_on": [
+        "source_intake"
+      ],
+      "fallback": "Arşiv geri yüklenemezse sürüm geçmişinden (memory_restore)"
+    },
+    {
+      "name": "match",
+      "role": "Dünya–Türkiye eşleştirme (AGROVOC ürün adlarıyla)",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "source-intake.json",
+        "intake_versions",
+        "config/agrovoc_concepts.json"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "research_memory",
+        "agrovoc"
+      ],
+      "fallback": "AGROVOC dosyası yoksa elle yazılmış adlar"
+    },
+    {
+      "name": "events",
+      "role": "Diller arası aynı olay (model kararı)",
+      "kind": "hibrit",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "comparison-report.json"
+      ],
+      "outputs": [
+        "analysis_queue:event_pair:done"
+      ],
+      "depends_on": [
+        "match",
+        "model_router"
+      ],
+      "fallback": "Model yoksa birleştirme yapılmaz; çift kuyrukta bekler"
+    },
+    {
+      "name": "faostat",
+      "role": "FAOSTAT verim gözlemleri",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "FAOSTAT API/toplu dosya"
+      ],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "API → toplu dosya → 'unavailable' (boş veri 'eksik yok' sayılmaz)"
+    },
+    {
+      "name": "gaps",
+      "role": "Eksik tespiti",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "comparison-report.json",
+        "events.json",
+        "gözlemler"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "match",
+        "events",
+        "faostat"
+      ],
+      "fallback": "Olay kararı yoksa olaylar ayrı kalır"
+    },
+    {
+      "name": "indicators",
+      "role": "Sürümlü gösterge kaydı",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "config/indicator_observations.json",
+        "faostat-observations.json"
+      ],
+      "outputs": [
+        "indicator_observations"
+      ],
+      "depends_on": [
+        "faostat"
+      ],
+      "fallback": "Dosya yoksa atlanır; geçersiz gözlem yazımı durdurur"
+    },
+    {
+      "name": "pdf_tables",
+      "role": "PDF tablo çıkarımı (Docling) ve doğrulama",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "config/pdf_sources.json"
+      ],
+      "outputs": [
+        "indicator_verifications"
+      ],
+      "depends_on": [],
+      "fallback": "Okunamayan rapor denetim issue'sunda; diğer raporlar sürer"
+    },
+    {
+      "name": "cost_discovery",
+      "role": "Üretim maliyeti keşfi (kurum arşivleri, ERS CSV, Docling)",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "config/cost_sources.json"
+      ],
+      "outputs": [
+        "cost_observations"
+      ],
+      "depends_on": [],
+      "fallback": "Erişilemeyen kaynak editör issue'sunda; süre bütçesi dolarsa kalan belgeler sonraki çalışmada"
+    },
+    {
+      "name": "science",
+      "role": "Bilimsel yayın keşfi (OpenAlex, Crossref)",
+      "kind": "hibrit",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "gaps-report.json"
+      ],
+      "outputs": [
+        "analysis_queue:science:done",
+        "knowledge_entries:origin=science"
+      ],
+      "depends_on": [
+        "gaps",
+        "model_router"
+      ],
+      "fallback": "Model yoksa başlık sorgusu; ilgi denetimi yoksa yayın eklenmez, kuyrukta bekler"
+    },
+    {
+      "name": "recommend",
+      "role": "Öneri kartı ve senaryo",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "gaps-report.json",
+        "config/scenario_assumptions.json",
+        "knowledge_entries"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "gaps",
+        "knowledge"
+      ],
+      "fallback": "Kaynaklı varsayım yoksa senaryo 'belirlenmedi'"
+    },
+    {
+      "name": "editor_feedback",
+      "role": "Taslak issue'larındaki editör kararları",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "GitHub issue yorumları"
+      ],
+      "outputs": [
+        "knowledge_entries:origin=editor"
+      ],
+      "depends_on": [],
+      "fallback": "Okunamazsa uyarı; çalışma sürer"
+    },
+    {
+      "name": "knowledge",
+      "role": "Kalıcı bilgi hazinesi",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "intake",
+        "gaps",
+        "kartlar",
+        "editör kararları",
+        "config/knowledge_entries.json"
+      ],
+      "outputs": [
+        "knowledge_entries"
+      ],
+      "depends_on": [],
+      "fallback": "Kaynaksız kayıt reddedilir"
+    },
+    {
+      "name": "draft",
+      "role": "Taslak ve bağımsız denetim",
+      "kind": "yapay-zeka",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "recommendations.json",
+        "reviewed-evidence/",
+        "knowledge_entries"
+      ],
+      "outputs": [
+        "analysis_queue:draft:done"
+      ],
+      "depends_on": [
+        "recommend",
+        "knowledge",
+        "model_router"
+      ],
+      "fallback": "Model yoksa kuyrukta bekler"
+    },
+    {
+      "name": "image_check",
+      "role": "Lisanslı görsel adayı (Openverse)",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "drafts/"
+      ],
+      "outputs": [],
+      "depends_on": [
+        "draft"
+      ],
+      "fallback": "Uyarıyla atlanır"
+    },
+    {
+      "name": "analysis_queue",
+      "role": "Bekleyen analiz kuyruğu",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [],
+      "outputs": [
+        "analysis_queue"
+      ],
+      "depends_on": [],
+      "fallback": "—"
+    },
+    {
+      "name": "model_router",
+      "role": "Yapay zekâ sağlayıcı sırası, kota, geçiş",
+      "kind": "yapay-zeka",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [],
+      "outputs": [
+        "model_usage"
+      ],
+      "depends_on": [],
+      "fallback": "Sıradaki sağlayıcı; hepsi düşerse kuyruk"
+    },
+    {
+      "name": "review_queue",
+      "role": "Günlük editör kuyruğu",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "research-scoring.json",
+        "arşiv"
+      ],
+      "outputs": [
+        "review_queue_listings"
+      ],
+      "depends_on": [
+        "research_scoring"
+      ],
+      "fallback": "Issue yazılamazsa arşiv korunur"
+    },
+    {
+      "name": "run_ledger",
+      "role": "Çalışma özeti, motor katkısı, kanıt sözleşmesi uyumu",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "tüm raporlar"
+      ],
+      "outputs": [
+        "run_ledger"
+      ],
+      "depends_on": [],
+      "fallback": "—"
+    },
+    {
+      "name": "server_sync",
+      "role": "Sunucu paketini hazineye birleştirme",
+      "kind": "klasik",
+      "runs_on": [
+        "github",
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "/var/lib/agroengine/export/latest.json"
+      ],
+      "outputs": [
+        "server_runs"
+      ],
+      "depends_on": [],
+      "fallback": "Paket yoksa bildirim; sağlık denetimi sessizliği bildirir"
+    },
+    {
+      "name": "turkey_search",
+      "role": "Olası Türkiye karşılığı (SearXNG)",
+      "kind": "klasik",
+      "runs_on": [
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "gaps-report.json",
+        "turkey_candidates"
+      ],
+      "outputs": [
+        "turkey_candidates"
+      ],
+      "depends_on": [
+        "gaps",
+        "searxng"
+      ],
+      "fallback": "SearXNG yoksa adım atlanır ya da 'unavailable' (degraded)"
+    },
+    {
+      "name": "searxng",
+      "role": "Çok dilli meta arama (Docker, 127.0.0.1)",
+      "kind": "klasik",
+      "runs_on": [
+        "server"
+      ],
+      "status": "aktif",
+      "inputs": [],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "turkey_search 'unavailable'"
+    },
+    {
+      "name": "agrovoc",
+      "role": "FAO tarım kavramları",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "aktif",
+      "inputs": [
+        "AGROVOC Skosmos API (aylık)"
+      ],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "Dosya yoksa elle yazılmış adlar"
+    },
+    {
+      "name": "scrapy",
+      "role": "Sistematik tarama",
+      "kind": "klasik",
+      "runs_on": [
+        "server"
+      ],
+      "status": "kurulu-değil",
+      "inputs": [],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "Kurulu (2.20.0) ama görevi yok; okunamayan kaynaklar için planlı"
+    },
+    {
+      "name": "master_orchestrator",
+      "role": "SQLite görev çekirdeği (V7)",
+      "kind": "klasik",
+      "runs_on": [],
+      "status": "pilot-arşivi",
+      "inputs": [],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "Ana zincir GitHub Actions + systemd ile yönetilir"
+    },
+    {
+      "name": "engine_evolution",
+      "role": "Motor adayı karşılaştırma (V8)",
+      "kind": "klasik",
+      "runs_on": [
+        "github"
+      ],
+      "status": "pilot-arşivi",
+      "inputs": [],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "live-pilot.yml içinde"
+    },
+    {
+      "name": "continuous",
+      "role": "Yerel MVP görev/kanıt tabloları (V6)",
+      "kind": "klasik",
+      "runs_on": [],
+      "status": "pilot-arşivi",
+      "inputs": [],
+      "outputs": [],
+      "depends_on": [],
+      "fallback": "—"
+    }
+  ],
+  "not_installed": [
+    {
+      "name": "Crawl4AI / Playwright",
+      "threshold": "RSS/HTTP ile alınamayan kritik kaynak oranı iki hafta %25'i aşarsa"
+    },
+    {
+      "name": "PaddleOCR",
+      "threshold": "Taranmış (metinsiz) PDF kaynağı eklendiğinde"
+    },
+    {
+      "name": "Semantic Scholar",
+      "threshold": "OpenAlex + Crossref makale ilişkisini karşılamazsa"
+    },
+    {
+      "name": "NetworkX",
+      "threshold": "Eksik–yayın–öneri–karar ilişkileri knowledge_entries sorgularıyla izlenemez hâle gelirse"
+    },
+    {
+      "name": "PostgreSQL / pgvector",
+      "threshold": "Birden çok yazar aynı hafızaya eşzamanlı yazmak zorunda kalırsa / çok dilli mükerrer yakalama yetersizse"
+    },
+    {
+      "name": "SciPy / OR-Tools",
+      "threshold": "Ekonomik motor kaynaklı maliyet verisiyle çalışmaya başladığında"
+    },
+    {
+      "name": "Redis / LangGraph / Temporal",
+      "threshold": "Akış GitHub Actions süre ya da zamanlama sınırlarını düzenli aşarsa"
+    },
+    {
+      "name": "MinIO",
+      "threshold": "Belge arşivi data dalı (90 MB) sınırına yaklaşırsa"
+    },
+    {
+      "name": "ECharts",
+      "threshold": "Editör paneli kurulduğunda"
+    },
+    {
+      "name": "Prometheus / Grafana",
+      "threshold": "run_ledger ve sağlık issue'ları izlemeye yetmezse"
+    },
+    {
+      "name": "Restic",
+      "threshold": "Proje sonuna ertelendi (editör kararı, 7 Aralık); yedek GitHub'da"
+    }
+  ]
+}
