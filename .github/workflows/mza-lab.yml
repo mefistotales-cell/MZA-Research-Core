@@ -4,7 +4,8 @@
 # (≥12 GB bellek, etkin agroengine-cycle/mza-read, son 12 saatte yazılmış hazine) betik silmez.
 #
 # Gerekli GitHub Secrets (bu depoda; değerler loga yazılmaz):
-#   MZA_LAB_HOST; MZA_LAB_PORT (öntanım 22) ve MZA_LAB_USER (öntanım root) isteğe bağlı
+#   MZA_LAB_HOST; MZA_LAB_PORT (öntanım 22666: AgroEngine sıkılaştırmasının SSH portu; 20.12.2026'da
+#   GitHub makinesinden 22 ve 2222 zaman aşımı, 22666 açık ölçüldü) ve MZA_LAB_USER (öntanım root) isteğe bağlı
 #   MZA_LAB_SSH_KEY (özel anahtar) YA DA MZA_LAB_PASSWORD (parola; sshpass -e ile, komut
 #   satırına ve loga yazılmaz). İkisi de varsa anahtar kullanılır.
 #   MZA_LAB_HOST_FINGERPRINT ("SHA256:..."; sunucuda: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)
@@ -43,7 +44,7 @@ jobs:
     timeout-minutes: 60
     env:
       HOST: ${{ secrets.MZA_LAB_HOST }}
-      PORT: ${{ secrets.MZA_LAB_PORT || '22' }}
+      PORT: ${{ secrets.MZA_LAB_PORT || '22666' }}
       USER_NAME: ${{ secrets.MZA_LAB_USER || 'root' }}
       FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT }}
       ADIM: ${{ inputs.adim }}
