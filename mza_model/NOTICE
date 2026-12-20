@@ -1,0 +1,16 @@
+MZA modeli eğitim hattı
+=======================
+
+Bu klasördeki eğitim kodu Lyra projesinden türetilmiştir:
+
+  Lyra — Copyright (c) Luka (luka0x12)
+  https://github.com/luka0x12/Lyra
+  İçe aktarılan sürüm: aeb08df670382afca3ba6c706b22e745bd165a28 (3 Aralık 2026)
+  Lisans: Apache License 2.0 (bu klasördeki LICENSE dosyası)
+
+İçe aktarma commit'i kodu değiştirmeden alır; MZA değişiklikleri sonraki
+commit'lerdedir (tokenizer/, tools/cpu_olcum.py, kurulum/, requirements.txt).
+
+Lyra model ağırlıkları (CC-BY-NC-4.0) ve Lyra SFT verisi bu depoda yoktur ve
+MZA eğitiminde kullanılmaz. MZA tokenizer'ı ve modeli Türkçe veriyle sıfırdan
+eğitilir.

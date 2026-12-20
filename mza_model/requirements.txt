@@ -1,0 +1,13 @@
+# MZA model eğitim hattı (Lyra tabanlı). API'nin requirements.txt dosyasından ayrıdır.
+# CPU makinede torch, CPU tekerleğinden kurulur:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+# GPU makinede uygun CUDA tekerleği seçilir (https://pytorch.org/get-started/locally/).
+torch>=2.4
+numpy>=1.26
+sentencepiece>=0.2
+safetensors>=0.4
+tqdm>=4.66
+datasets>=3.0
+pyarrow>=17
+fsspec>=2024.6
+aiohttp>=3.9

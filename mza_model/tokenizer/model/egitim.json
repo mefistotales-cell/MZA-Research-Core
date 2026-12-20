@@ -1,0 +1,61 @@
+{
+ "karisim": {
+  "genel_belge": 59850,
+  "genel_bayt": 134104292,
+  "tarim_belge": 5602,
+  "tarim_bayt": 16804926,
+  "tarim_pay": 0.1114
+ },
+ "modeller": [
+  {
+   "vocab": 16384,
+   "model": "/tmp/claude-0/s/365654514257/scratchpad/tok/mza-tok-16k.model",
+   "sure_sn": 7.8,
+   "model_bayt": 520831
+  },
+  {
+   "vocab": 32768,
+   "model": "/tmp/claude-0/s/365654514257/scratchpad/tok/mza-tok-32k.model",
+   "sure_sn": 8.8,
+   "model_bayt": 829779
+  }
+ ],
+ "derlem_manifest": {
+  "kaynak": "HuggingFaceFW/fineweb-2 tur_Latn",
+  "lisans": "ODC-By 1.0 (veri kümesi); içerik web kaynaklı, FineWeb-2 koşulları",
+  "tohum": 20261220,
+  "ayarlar": {
+   "satir_grubu": 400,
+   "genel_rg_basina": 150,
+   "tarim_esik": 3,
+   "guclu_esik": 2,
+   "max_chars": 4000,
+   "min_chars": 200,
+   "test_genel": 2000,
+   "test_tarim": 500,
+   "tohum": 20261220
+  },
+  "sayim": {
+   "okunan": 398398,
+   "kisa": 0,
+   "bozuk_kodlama": 27,
+   "tekrar": 0,
+   "genel": 59850,
+   "tarim": 5602
+  },
+  "test": {
+   "genel": 2000,
+   "tarim": 484,
+   "egitimle_ortak": 0
+  },
+  "terim_sayisi": 172,
+  "guclu_terim_sayisi": 109,
+  "sure_sn": 602.9,
+  "boyut_bayt": {
+   "genel.txt": 134104292,
+   "tarim.txt": 16804926,
+   "test_genel.txt": 4349390,
+   "test_tarim.txt": 1464966
+  }
+ }
+}

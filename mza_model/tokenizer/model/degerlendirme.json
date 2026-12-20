@@ -1,0 +1,280 @@
+{
+ "mza-16k": {
+  "sozluk": 16379,
+  "genel": {
+   "token_kelime": 1.73,
+   "karakter_token": 4.3,
+   "bayt_yedegi": 0.004,
+   "geri_donus": 0.986,
+   "pencere_1024_karakter": 4403,
+   "belge": 2000
+  },
+  "tarim": {
+   "token_kelime": 1.719,
+   "karakter_token": 4.355,
+   "bayt_yedegi": 0.003,
+   "geri_donus": 0.9752,
+   "pencere_1024_karakter": 4459,
+   "belge": 484
+  },
+  "terim": {
+   "guclu_terim": 109,
+   "ortalama_parca": 2.431,
+   "kelime_basina_tek_parca": 47,
+   "ornek": {
+    "gübreleme": [
+     "▁gübr",
+     "eleme"
+    ],
+    "evapotranspirasyon": [
+     "▁ev",
+     "ap",
+     "ot",
+     "r",
+     "ans",
+     "pir",
+     "asyon"
+    ],
+    "buzağı": [
+     "▁buz",
+     "ağı"
+    ],
+    "hayvancılık": [
+     "▁hayvancılık"
+    ],
+    "damla sulama": [
+     "▁damla",
+     "▁sulama"
+    ]
+   }
+  }
+ },
+ "mza-32k": {
+  "sozluk": 32763,
+  "genel": {
+   "token_kelime": 1.569,
+   "karakter_token": 4.742,
+   "bayt_yedegi": 0.0044,
+   "geri_donus": 0.986,
+   "pencere_1024_karakter": 4856,
+   "belge": 2000
+  },
+  "tarim": {
+   "token_kelime": 1.558,
+   "karakter_token": 4.804,
+   "bayt_yedegi": 0.0034,
+   "geri_donus": 0.9752,
+   "pencere_1024_karakter": 4920,
+   "belge": 484
+  },
+  "terim": {
+   "guclu_terim": 109,
+   "ortalama_parca": 2.138,
+   "kelime_basina_tek_parca": 68,
+   "ornek": {
+    "gübreleme": [
+     "▁gübreleme"
+    ],
+    "evapotranspirasyon": [
+     "▁ev",
+     "ap",
+     "ot",
+     "r",
+     "ans",
+     "pir",
+     "asyon"
+    ],
+    "buzağı": [
+     "▁buzağı"
+    ],
+    "hayvancılık": [
+     "▁hayvancılık"
+    ],
+    "damla sulama": [
+     "▁damla",
+     "▁sulama"
+    ]
+   }
+  }
+ },
+ "lyra-en-16k": {
+  "sozluk": 16379,
+  "genel": {
+   "token_kelime": 4.607,
+   "karakter_token": 1.615,
+   "bayt_yedegi": 0.2875,
+   "geri_donus": 0.986,
+   "pencere_1024_karakter": 1654,
+   "belge": 2000
+  },
+  "tarim": {
+   "token_kelime": 4.796,
+   "karakter_token": 1.561,
+   "bayt_yedegi": 0.3023,
+   "geri_donus": 0.9752,
+   "pencere_1024_karakter": 1598,
+   "belge": 484
+  },
+  "terim": {
+   "guclu_terim": 109,
+   "ortalama_parca": 6.651,
+   "kelime_basina_tek_parca": 0,
+   "ornek": {
+    "gübreleme": [
+     "▁g",
+     "<0xC3>",
+     "<0xBC>",
+     "bre",
+     "le",
+     "me"
+    ],
+    "evapotranspirasyon": [
+     "▁ev",
+     "ap",
+     "ot",
+     "rans",
+     "p",
+     "ir",
+     "asy",
+     "on"
+    ],
+    "buzağı": [
+     "▁bu",
+     "za",
+     "<0xC4>",
+     "<0x9F>",
+     "<0xC4>",
+     "<0xB1>"
+    ],
+    "hayvancılık": [
+     "▁h",
+     "ay",
+     "v",
+     "anc",
+     "<0xC4>",
+     "<0xB1>",
+     "l",
+     "<0xC4>",
+     "<0xB1>",
+     "k"
+    ],
+    "damla sulama": [
+     "▁dam",
+     "la",
+     "▁s",
+     "ul",
+     "ama"
+    ]
+   }
+  }
+ },
+ "kumru-2b": {
+  "sozluk": 50176,
+  "genel": {
+   "token_kelime": 1.597,
+   "karakter_token": 4.66,
+   "bayt_yedegi": 0.0,
+   "geri_donus": 1.0,
+   "pencere_1024_karakter": 4772,
+   "belge": 2000
+  },
+  "tarim": {
+   "token_kelime": 1.614,
+   "karakter_token": 4.64,
+   "bayt_yedegi": 0.0,
+   "geri_donus": 1.0,
+   "pencere_1024_karakter": 4751,
+   "belge": 484
+  },
+  "terim": {
+   "guclu_terim": 109,
+   "ortalama_parca": 2.633,
+   "kelime_basina_tek_parca": 22,
+   "ornek": {
+    "gübreleme": [
+     "ĠgÃ¼br",
+     "eleme"
+    ],
+    "evapotranspirasyon": [
+     "Ġev",
+     "ap",
+     "otrans",
+     "pir",
+     "asyon"
+    ],
+    "buzağı": [
+     "Ġbuz",
+     "aÄŁÄ±"
+    ],
+    "hayvancılık": [
+     "Ġhayvan",
+     "cÄ±lÄ±k"
+    ],
+    "damla sulama": [
+     "Ġdam",
+     "la",
+     "Ġsu",
+     "lama"
+    ]
+   }
+  }
+ },
+ "qwen3": {
+  "sozluk": 151669,
+  "genel": {
+   "token_kelime": 2.482,
+   "karakter_token": 2.997,
+   "bayt_yedegi": 0.0,
+   "geri_donus": 1.0,
+   "pencere_1024_karakter": 3069,
+   "belge": 2000
+  },
+  "tarim": {
+   "token_kelime": 2.565,
+   "karakter_token": 2.919,
+   "bayt_yedegi": 0.0,
+   "geri_donus": 1.0,
+   "pencere_1024_karakter": 2989,
+   "belge": 484
+  },
+  "terim": {
+   "guclu_terim": 109,
+   "ortalama_parca": 3.817,
+   "kelime_basina_tek_parca": 1,
+   "ornek": {
+    "gübreleme": [
+     "ĠgÃ¼",
+     "bre",
+     "le",
+     "me"
+    ],
+    "evapotranspirasyon": [
+     "Ġev",
+     "apot",
+     "rans",
+     "pir",
+     "asy",
+     "on"
+    ],
+    "buzağı": [
+     "Ġbu",
+     "za",
+     "ÄŁÄ±"
+    ],
+    "hayvancılık": [
+     "Ġhay",
+     "v",
+     "anc",
+     "Ä±lÄ±",
+     "k"
+    ],
+    "damla sulama": [
+     "Ġdam",
+     "la",
+     "Ġsul",
+     "ama"
+    ]
+   }
+  }
+ }
+}

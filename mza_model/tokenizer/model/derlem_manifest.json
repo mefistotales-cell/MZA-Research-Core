@@ -1,0 +1,1636 @@
+{
+ "kaynak": "HuggingFaceFW/fineweb-2 tur_Latn",
+ "lisans": "ODC-By 1.0 (veri kümesi); içerik web kaynaklı, FineWeb-2 koşulları",
+ "tohum": 20261220,
+ "ayarlar": {
+  "satir_grubu": 400,
+  "genel_rg_basina": 150,
+  "tarim_esik": 3,
+  "guclu_esik": 2,
+  "max_chars": 4000,
+  "min_chars": 200,
+  "test_genel": 2000,
+  "test_tarim": 500,
+  "tohum": 20261220
+ },
+ "satir_gruplari": [
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 185
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 280
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 657
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 824
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 1167
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 1218
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 1440
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 1578
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 1617
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 2257
+  },
+  {
+   "dosya": "train/000_00000.parquet",
+   "rg": 2513
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 329
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 1030
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 1467
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2107
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2121
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2252
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2372
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2542
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2741
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 2932
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 3098
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 3163
+  },
+  {
+   "dosya": "train/000_00001.parquet",
+   "rg": 3339
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 42
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 308
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 339
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 518
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 869
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 909
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1012
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1014
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1052
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1175
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1288
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 1596
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2369
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2376
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2555
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2718
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2908
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 2985
+  },
+  {
+   "dosya": "train/000_00002.parquet",
+   "rg": 3338
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 94
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 130
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 245
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 452
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 724
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 1087
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 1129
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 1586
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 1878
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 1895
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 2260
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 2574
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 2805
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 2861
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 2962
+  },
+  {
+   "dosya": "train/000_00003.parquet",
+   "rg": 3029
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 108
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 134
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 155
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 305
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 1052
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 1672
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 1888
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 1903
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2026
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2157
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2158
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2396
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2424
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2441
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2461
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2641
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2653
+  },
+  {
+   "dosya": "train/000_00004.parquet",
+   "rg": 2993
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 833
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1240
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1304
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1423
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1702
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1872
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 1989
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 2278
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 2627
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 3071
+  },
+  {
+   "dosya": "train/000_00005.parquet",
+   "rg": 3110
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 139
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 222
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 375
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1091
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1101
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1120
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1537
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1767
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1857
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 1962
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 2702
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 2820
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 2903
+  },
+  {
+   "dosya": "train/001_00000.parquet",
+   "rg": 3170
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 69
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 386
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 498
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 735
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 780
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 822
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1060
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1166
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1278
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1388
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1633
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 1765
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 2308
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 2382
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 2462
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 2596
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 2676
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 3078
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 3145
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 3259
+  },
+  {
+   "dosya": "train/001_00001.parquet",
+   "rg": 3290
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 268
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 502
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 639
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 827
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 831
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 938
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 1191
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 1233
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 1301
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 1380
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 1910
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 2304
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 2785
+  },
+  {
+   "dosya": "train/001_00002.parquet",
+   "rg": 3043
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 263
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 313
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 337
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 457
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 531
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 666
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1090
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1232
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1343
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1584
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1884
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 1949
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 2373
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 2476
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 2687
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 3267
+  },
+  {
+   "dosya": "train/001_00003.parquet",
+   "rg": 3446
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 95
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 477
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 597
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 629
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 834
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 1232
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 2323
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 2512
+  },
+  {
+   "dosya": "train/001_00004.parquet",
+   "rg": 3173
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 79
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 179
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 277
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 423
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 452
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 1148
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 1498
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 1626
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 1940
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 2088
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 2126
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 2334
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 2480
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 2559
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 3043
+  },
+  {
+   "dosya": "train/001_00005.parquet",
+   "rg": 3052
+  },
+  {
+   "dosya": "train/002_00000.parquet",
+   "rg": 232
+  },
+  {
+   "dosya": "train/002_00000.parquet",
+   "rg": 2614
+  },
+  {
+   "dosya": "train/002_00000.parquet",
+   "rg": 3134
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 416
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 657
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 950
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 1245
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2076
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2227
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2495
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2548
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2599
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2610
+  },
+  {
+   "dosya": "train/002_00001.parquet",
+   "rg": 2820
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 109
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 357
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 447
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 704
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 1056
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 1061
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 2052
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 2834
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 3155
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 3220
+  },
+  {
+   "dosya": "train/002_00002.parquet",
+   "rg": 3437
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 42
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 112
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 285
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 319
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 640
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 650
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 865
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 931
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1104
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1482
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1529
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1776
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1787
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 1816
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 2457
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 3187
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 3396
+  },
+  {
+   "dosya": "train/002_00003.parquet",
+   "rg": 3417
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 145
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 343
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 452
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 753
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 948
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 1032
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 1803
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 2031
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 2364
+  },
+  {
+   "dosya": "train/002_00004.parquet",
+   "rg": 3399
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 99
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 304
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 389
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 484
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 584
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 640
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 685
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 742
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 800
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 956
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 1203
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 1830
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 1843
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 2427
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 2742
+  },
+  {
+   "dosya": "train/002_00005.parquet",
+   "rg": 3244
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 298
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 726
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 835
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 1732
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 1737
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 2073
+  },
+  {
+   "dosya": "train/003_00000.parquet",
+   "rg": 2947
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 14
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 367
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 391
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 668
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 730
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 942
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 1268
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 1604
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 1617
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 1817
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 1983
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 2002
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 2373
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 2442
+  },
+  {
+   "dosya": "train/003_00001.parquet",
+   "rg": 3178
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 176
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 336
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 489
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 740
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 1998
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 2615
+  },
+  {
+   "dosya": "train/003_00002.parquet",
+   "rg": 3257
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 71
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 131
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 154
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 1003
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 1169
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 1569
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 1646
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 2029
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 2230
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 2302
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 2812
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 2832
+  },
+  {
+   "dosya": "train/003_00003.parquet",
+   "rg": 3204
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 70
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 334
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 1822
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 1921
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2000
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2082
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2307
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2428
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2520
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 2599
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 3116
+  },
+  {
+   "dosya": "train/003_00004.parquet",
+   "rg": 3217
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 92
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 369
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 423
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 464
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 488
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 703
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 979
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 1263
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 1788
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 1940
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 1990
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2252
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2485
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2512
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2694
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2771
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 2912
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 3204
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 3206
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 3281
+  },
+  {
+   "dosya": "train/003_00005.parquet",
+   "rg": 3397
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 133
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 445
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 485
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 593
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 1274
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 1596
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 1815
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 1826
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 1840
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 2060
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 2162
+  },
+  {
+   "dosya": "train/004_00000.parquet",
+   "rg": 2210
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 80
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 137
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 597
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 605
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 616
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 621
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 633
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 858
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 980
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1038
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1103
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1284
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1311
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1353
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1354
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1471
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1781
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1918
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 1952
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 2072
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 2237
+  },
+  {
+   "dosya": "train/004_00001.parquet",
+   "rg": 2250
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 392
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 393
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 426
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 656
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 683
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 877
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 882
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 1203
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 1308
+  },
+  {
+   "dosya": "train/004_00002.parquet",
+   "rg": 1430
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 373
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 760
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 1035
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 1206
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 1363
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 1609
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 1757
+  },
+  {
+   "dosya": "train/004_00003.parquet",
+   "rg": 2015
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 31
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 194
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 200
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 472
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 513
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 653
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 752
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 904
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 1228
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 1303
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 1523
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 1818
+  },
+  {
+   "dosya": "train/004_00004.parquet",
+   "rg": 1978
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 183
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 245
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 442
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 604
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 946
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1059
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1323
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1716
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1833
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1886
+  },
+  {
+   "dosya": "train/004_00005.parquet",
+   "rg": 1915
+  }
+ ],
+ "sayim": {
+  "okunan": 398398,
+  "kisa": 0,
+  "bozuk_kodlama": 27,
+  "tekrar": 0,
+  "genel": 59850,
+  "tarim": 5602
+ },
+ "test": {
+  "genel": 2000,
+  "tarim": 484,
+  "egitimle_ortak": 0
+ },
+ "terim_sayisi": 172,
+ "guclu_terim_sayisi": 109,
+ "sure_sn": 602.9,
+ "boyut_bayt": {
+  "genel.txt": 134104292,
+  "tarim.txt": 16804926,
+  "test_genel.txt": 4349390,
+  "test_tarim.txt": 1464966
+ }
+}
