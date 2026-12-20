@@ -26,3 +26,5 @@ Lyra'nın kendi ölçümü (RTX 3060 Ti, 326M, 6,4B token): ~178 saat ön eğiti
 ## Laboratuvar sunucusu (GitHub Actions)
 
 `.github/workflows/mza-lab.yml`, elle başlatılır. Bu depoda şu sırlar gerekir: `MZA_LAB_HOST`, `MZA_LAB_PORT`, `MZA_LAB_USER`, `MZA_LAB_HOST_FINGERPRINT` ve kimlik için `MZA_LAB_SSH_KEY` ya da `MZA_LAB_PASSWORD`. Parmak izi eşleşmezse bağlanılmaz. Sıra: `kontrol` → `sifirla-liste` → `sifirla-uygula` → `kur` → `olc`. Hiçbir adım eğitim başlatmaz.
+
+**Üretim koruması.** `sifirla-uygula` iki koşul ister: (1) onay olarak sunucunun hostname'i (`kontrol` çıktısındaki `hostname=`), (2) hiçbir üretim işareti olmaması: ≥12 GB bellek, etkin `agroengine-cycle` ya da `agroengine-mza-read`, son 12 saatte yazılmış `research.duckdb`. Biri varsa betik silmeden çıkar. Canlı AgroEngine sunucusu (24 GB) bu iş akışının hedefi değildir; adresi iş akışına yazılmaz.

@@ -6,7 +6,9 @@
 # Kullanım (depo kökünden):
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh kontrol         # yalnız okur
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh sifirla-liste   # silinecekleri listeler, silmez
-#   sudo bash mza_model/kurulum/eski_sunucu_kur.sh sifirla-uygula  # eski AgroEngine'i kaldırır
+#   sudo MZA_SIFIRLA_ONAY=<hostname> bash mza_model/kurulum/eski_sunucu_kur.sh sifirla-uygula
+#        # eski AgroEngine'i kaldırır; onay = sunucunun hostname'i. Üretim işareti varsa
+#        # (≥12 GB bellek, etkin döngü/köprü, son 12 saatte yazılmış hazine) çalışmaz.
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh kur       # kullanıcı, klasör, sanal ortam, paketler
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh olc       # CPU eğitim hızı ölçümü (eğitim değil)
 #
@@ -52,6 +54,22 @@ kontrol() {
 
 SIFIRLA_YOLLAR=(/opt/agroengine /var/lib/agroengine /etc/agroengine /etc/cloudflared)
 
+# Üretim koruması (20.12.2026): canlı AgroEngine sunucusu bir kez yanlışlıkla bu iş akışına
+# hedef olarak yazıldı. Silme adımı, aşağıdaki işaretlerden biri varsa HİÇBİR KOŞULDA çalışmaz.
+uretim_isaretleri() {
+  local isaret=()
+  local bellek_mb; bellek_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+  [ "$bellek_mb" -ge 12000 ] && isaret+=("bellek ${bellek_mb} MB (eski sunucu ~8 GB; üretim 24 GB)")
+  systemctl is-active --quiet agroengine-cycle.timer 2>/dev/null && isaret+=("agroengine-cycle.timer etkin")
+  systemctl is-active --quiet agroengine-cycle.service 2>/dev/null && isaret+=("agroengine-cycle.service çalışıyor")
+  systemctl is-active --quiet agroengine-mza-read.service 2>/dev/null && isaret+=("agroengine-mza-read.service çalışıyor")
+  if [ -f /var/lib/agroengine/research.duckdb ] && \
+     [ -n "$(find /var/lib/agroengine/research.duckdb -mmin -720 2>/dev/null)" ]; then
+    isaret+=("research.duckdb son 12 saatte yazılmış")
+  fi
+  printf '%s\n' "${isaret[@]}"
+}
+
 sifirla_birimler() {
   { systemctl list-unit-files --no-legend 'agroengine*' 2>/dev/null; systemctl list-unit-files --no-legend 'cloudflared*' 2>/dev/null; } \
     | awk '{print $1}' | sort -u
@@ -59,9 +77,14 @@ sifirla_birimler() {
 
 sifirla_liste() {
   say "Sunucu"
-  hostname; free -m | head -2
-  if systemctl list-units --no-legend 'agroengine-cycle*' 2>/dev/null | grep -q running; then
-    echo "UYARI: agroengine-cycle şu an ÇALIŞIYOR. Bu sunucunun üretim olmadığından emin olun."
+  echo "hostname=$(hostname)"; free -m | head -2
+  say "Üretim işaretleri"
+  isaretler="$(uretim_isaretleri)"
+  if [ -n "$isaretler" ]; then
+    echo "$isaretler" | sed 's/^/  ÜRETİM İŞARETİ: /'
+    echo "  → sifirla-uygula bu sunucuda ÇALIŞMAZ."
+  else
+    echo "  yok"
   fi
   say "Kaldırılacak systemd birimleri"
   sifirla_birimler || true
@@ -80,6 +103,16 @@ sifirla_liste() {
 
 sifirla_uygula() {
   [ "$(id -u)" = 0 ] || { echo "sifirla-uygula root ister (sudo)"; exit 1; }
+  isaretler="$(uretim_isaretleri)"
+  if [ -n "$isaretler" ]; then
+    echo "DURDURULDU: bu sunucu üretim gibi görünüyor; hiçbir şey silinmedi."
+    echo "$isaretler" | sed 's/^/  - /'
+    exit 3
+  fi
+  if [ -z "${MZA_SIFIRLA_ONAY:-}" ] || [ "${MZA_SIFIRLA_ONAY}" != "$(hostname)" ]; then
+    echo "DURDURULDU: onay olarak bu sunucunun adı (hostname) verilmeli. Beklenen: $(hostname). Hiçbir şey silinmedi."
+    exit 4
+  fi
   sifirla_liste
   say "Birimler durduruluyor ve kaldırılıyor"
   for b in $(sifirla_birimler); do

@@ -1,5 +1,7 @@
 # MZA model laboratuvarı: eski sunucu (4 CPU / 8 GB RAM) kurulumu ve ölçümü.
 # Yalnız elle başlatılır. Üretim (AgroEngine) sunucusuna ve onun sırlarına dokunmaz.
+# sifirla-uygula: onay olarak sunucunun hostname'i istenir; sunucuda üretim işareti varsa
+# (≥12 GB bellek, etkin agroengine-cycle/mza-read, son 12 saatte yazılmış hazine) betik silmez.
 #
 # Gerekli GitHub Secrets (bu depoda; değerler loga yazılmaz):
 #   MZA_LAB_HOST, MZA_LAB_PORT (öntanım 22), MZA_LAB_USER
@@ -24,6 +26,11 @@ on:
         default: kontrol
         type: choice
         options: [kontrol, sifirla-liste, sifirla-uygula, kur, olc]
+      onay:
+        description: "Yalnız sifirla-uygula: sunucunun hostname'i (kontrol çıktısındaki 'hostname=')"
+        required: false
+        default: ""
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -39,6 +46,7 @@ jobs:
       USER_NAME: ${{ secrets.MZA_LAB_USER }}
       FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT }}
       ADIM: ${{ inputs.adim }}
+      ONAY: ${{ inputs.onay }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -49,6 +57,8 @@ jobs:
           for ad in HOST USER_NAME FINGERPRINT; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
           if [ -n "$eksik" ]; then echo "::error::Eksik MZA_LAB_* sırları:$eksik"; exit 1; fi
           case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
+          if ! printf '%s' "$ONAY" | grep -Eq '^[A-Za-z0-9.-]{0,64}$'; then echo "::error::onay yalnız harf, rakam, nokta, tire"; exit 1; fi
+          if [ "$ADIM" = sifirla-uygula ] && [ -z "$ONAY" ]; then echo "::error::sifirla-uygula için onay (hostname) gerekli"; exit 1; fi
       - name: Kimlik bilgisi ve sunucu kimliği
         env:
           SSH_KEY: ${{ secrets.MZA_LAB_SSH_KEY }}
@@ -87,7 +97,7 @@ jobs:
           tar -czf - mza_model | $SSH "rm -rf '$uzak' && mkdir -p '$uzak' && tar -xzf - -C '$uzak'"
           if [ "$USER_NAME" = root ]; then SUDO=""; else SUDO="sudo -n"; fi
           set +e
-          $SSH "cd '$uzak' && $SUDO bash mza_model/kurulum/eski_sunucu_kur.sh '$ADIM'"
+          $SSH "cd '$uzak' && $SUDO env MZA_SIFIRLA_ONAY='$ONAY' bash mza_model/kurulum/eski_sunucu_kur.sh '$ADIM'"
           kod=$?
           $SSH "rm -rf '$uzak'"
           exit $kod
