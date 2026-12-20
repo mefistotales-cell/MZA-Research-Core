@@ -25,4 +25,4 @@ Lyra'nın kendi ölçümü (RTX 3060 Ti, 326M, 6,4B token): ~178 saat ön eğiti
 
 ## Laboratuvar sunucusu (GitHub Actions)
 
-`.github/workflows/mza-lab.yml`, elle başlatılır. Bu depoda şu sırlar gerekir: `MZA_LAB_HOST`, `MZA_LAB_PORT`, `MZA_LAB_USER`, `MZA_LAB_SSH_KEY`, `MZA_LAB_HOST_FINGERPRINT`. Parmak izi eşleşmezse bağlanılmaz. Sıra: `kontrol` → `sifirla-liste` → `sifirla-uygula` → `kur` → `olc`. Hiçbir adım eğitim başlatmaz.
+`.github/workflows/mza-lab.yml`, elle başlatılır. Bu depoda şu sırlar gerekir: `MZA_LAB_HOST`, `MZA_LAB_PORT`, `MZA_LAB_USER`, `MZA_LAB_HOST_FINGERPRINT` ve kimlik için `MZA_LAB_SSH_KEY` ya da `MZA_LAB_PASSWORD`. Parmak izi eşleşmezse bağlanılmaz. Sıra: `kontrol` → `sifirla-liste` → `sifirla-uygula` → `kur` → `olc`. Hiçbir adım eğitim başlatmaz.

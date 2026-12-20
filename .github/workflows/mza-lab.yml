@@ -2,7 +2,9 @@
 # Yalnız elle başlatılır. Üretim (AgroEngine) sunucusuna ve onun sırlarına dokunmaz.
 #
 # Gerekli GitHub Secrets (bu depoda; değerler loga yazılmaz):
-#   MZA_LAB_HOST, MZA_LAB_PORT, MZA_LAB_USER, MZA_LAB_SSH_KEY (özel anahtar)
+#   MZA_LAB_HOST, MZA_LAB_PORT (öntanım 22), MZA_LAB_USER
+#   MZA_LAB_SSH_KEY (özel anahtar) YA DA MZA_LAB_PASSWORD (parola; sshpass -e ile, komut
+#   satırına ve loga yazılmaz). İkisi de varsa anahtar kullanılır.
 #   MZA_LAB_HOST_FINGERPRINT ("SHA256:..."; sunucuda: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)
 # Parmak izi boşsa ya da eşleşmezse bağlanılmaz (ilk kullanımda güven yok).
 #
@@ -47,14 +49,22 @@ jobs:
           for ad in HOST USER_NAME FINGERPRINT; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
           if [ -n "$eksik" ]; then echo "::error::Eksik MZA_LAB_* sırları:$eksik"; exit 1; fi
           case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
-      - name: SSH anahtarı ve sunucu kimliği
+      - name: Kimlik bilgisi ve sunucu kimliği
         env:
           SSH_KEY: ${{ secrets.MZA_LAB_SSH_KEY }}
+          LAB_PASSWORD: ${{ secrets.MZA_LAB_PASSWORD }}
         run: |
-          if [ -z "$SSH_KEY" ]; then echo "::error::Eksik sır: MZA_LAB_SSH_KEY"; exit 1; fi
           PORT="${PORT:-22}"; echo "PORT=$PORT" >> "$GITHUB_ENV"
           install -d -m 700 ~/.ssh
-          umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_mza_lab
+          if [ -n "$SSH_KEY" ]; then
+            umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_mza_lab
+            echo "YONTEM=anahtar" >> "$GITHUB_ENV"
+          elif [ -n "$LAB_PASSWORD" ]; then
+            sudo apt-get -y -q install sshpass >/dev/null
+            echo "YONTEM=parola" >> "$GITHUB_ENV"
+          else
+            echo "::error::Eksik sır: MZA_LAB_SSH_KEY ya da MZA_LAB_PASSWORD"; exit 1
+          fi
           ssh-keyscan -p "$PORT" -t ed25519 "$HOST" 2>/dev/null > ~/.ssh/known_hosts
           gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | head -1)"
           if [ -z "$gorulen" ] || [ "$gorulen" != "$FINGERPRINT" ]; then
@@ -62,10 +72,18 @@ jobs:
           fi
           echo "Sunucu kimliği doğrulandı."
       - name: Kodu gönder ve adımı çalıştır
+        env:
+          SSHPASS: ${{ secrets.MZA_LAB_PASSWORD }}
         run: |
           printf '%s\n' "$GITHUB_SHA" > mza_model/KOD_SURUMU
           uzak="/tmp/mza-kurulum-${GITHUB_RUN_ID}"
-          SSH="ssh -i $HOME/.ssh/id_mza_lab -p $PORT -o BatchMode=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes $USER_NAME@$HOST"
+          ORTAK="-p $PORT -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
+          if [ "$YONTEM" = anahtar ]; then
+            unset SSHPASS
+            SSH="ssh -i $HOME/.ssh/id_mza_lab $ORTAK -o BatchMode=yes -o PasswordAuthentication=no $USER_NAME@$HOST"
+          else
+            SSH="sshpass -e ssh $ORTAK -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive $USER_NAME@$HOST"
+          fi
           tar -czf - mza_model | $SSH "rm -rf '$uzak' && mkdir -p '$uzak' && tar -xzf - -C '$uzak'"
           if [ "$USER_NAME" = root ]; then SUDO=""; else SUDO="sudo -n"; fi
           set +e
