@@ -78,12 +78,15 @@ jobs:
             echo "YONTEM=yok" >> "$GITHUB_ENV"
           fi
           # Erişim teşhisi (sır değerleri yazdırılmaz; IP GitHub tarafından maskelenir).
-          if timeout 10 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
-            echo "TCP $PORT: açık"
-          else
-            kod=$?; [ "$kod" = 124 ] && echo "TCP $PORT: zaman aşımı (güvenlik duvarı ya da yanlış port olabilir)" \
-              || echo "TCP $PORT: bağlantı reddedildi ya da ulaşılamadı (kod $kod)"
-          fi
+          # Seçili port ve yaygın SSH portları (yalnız TCP; giriş yapılmaz).
+          for p in "$PORT" 22 2222 22666; do
+            if timeout 8 bash -c "exec 3<>/dev/tcp/$HOST/$p" 2>/dev/null; then
+              echo "TCP $p: açık"
+            else
+              kod=$?; [ "$kod" = 124 ] && echo "TCP $p: zaman aşımı" || echo "TCP $p: reddedildi ya da ulaşılamadı (kod $kod)"
+            fi
+          done | awk '!g[$0]++'
+          if timeout 5 ping -c 2 -W 2 "$HOST" >/dev/null 2>&1; then echo "ICMP ping: yanıt var"; else echo "ICMP ping: yanıt yok"; fi
           ssh-keyscan -T 15 -p "$PORT" -t ed25519,ecdsa,rsa "$HOST" 2>/tmp/keyscan.err > ~/.ssh/known_hosts || true
           grep -v '^#' /tmp/keyscan.err | sed 's/^/keyscan: /' | head -5 || true
           ssh-keygen -lf ~/.ssh/known_hosts -E sha256 2>/dev/null | awk '{print "Sunucu anahtarı: " $4 " " $2}' || true
