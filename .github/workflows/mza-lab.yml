@@ -4,11 +4,12 @@
 # (≥12 GB bellek, etkin agroengine-cycle/mza-read, son 12 saatte yazılmış hazine) betik silmez.
 #
 # Gerekli GitHub Secrets (bu depoda; değerler loga yazılmaz):
-#   MZA_LAB_HOST, MZA_LAB_PORT (öntanım 22), MZA_LAB_USER
+#   MZA_LAB_HOST; MZA_LAB_PORT (öntanım 22) ve MZA_LAB_USER (öntanım root) isteğe bağlı
 #   MZA_LAB_SSH_KEY (özel anahtar) YA DA MZA_LAB_PASSWORD (parola; sshpass -e ile, komut
 #   satırına ve loga yazılmaz). İkisi de varsa anahtar kullanılır.
 #   MZA_LAB_HOST_FINGERPRINT ("SHA256:..."; sunucuda: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)
-# Parmak izi boşsa ya da eşleşmezse bağlanılmaz (ilk kullanımda güven yok).
+# Parmak izi eşleşmezse bağlanılmaz. Parmak izi sırrı yoksa iş akışı yalnız sunucunun bildirdiği
+# parmak izini yazar ve giriş yapmadan durur; değer doğrulanıp sırra girildikten sonra bağlanılır.
 #
 # Adımlar (mza_model/kurulum/eski_sunucu_kur.sh):
 #   kontrol        — yalnız okur: CPU, bellek, swap, disk, GPU, Python
@@ -42,8 +43,8 @@ jobs:
     timeout-minutes: 60
     env:
       HOST: ${{ secrets.MZA_LAB_HOST }}
-      PORT: ${{ secrets.MZA_LAB_PORT }}
-      USER_NAME: ${{ secrets.MZA_LAB_USER }}
+      PORT: ${{ secrets.MZA_LAB_PORT || '22' }}
+      USER_NAME: ${{ secrets.MZA_LAB_USER || 'root' }}
       FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT }}
       ADIM: ${{ inputs.adim }}
       ONAY: ${{ inputs.onay }}
@@ -54,7 +55,7 @@ jobs:
       - name: Sırları denetle
         run: |
           eksik=""
-          for ad in HOST USER_NAME FINGERPRINT; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
+          for ad in HOST USER_NAME; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
           if [ -n "$eksik" ]; then echo "::error::Eksik MZA_LAB_* sırları:$eksik"; exit 1; fi
           case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
           if ! printf '%s' "$ONAY" | grep -Eq '^[A-Za-z0-9.-]{0,64}$'; then echo "::error::onay yalnız harf, rakam, nokta, tire"; exit 1; fi
@@ -73,14 +74,25 @@ jobs:
             sudo apt-get -y -q install sshpass >/dev/null
             echo "YONTEM=parola" >> "$GITHUB_ENV"
           else
-            echo "::error::Eksik sır: MZA_LAB_SSH_KEY ya da MZA_LAB_PASSWORD"; exit 1
+            echo "YONTEM=yok" >> "$GITHUB_ENV"
           fi
           ssh-keyscan -p "$PORT" -t ed25519 "$HOST" 2>/dev/null > ~/.ssh/known_hosts
           gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | head -1)"
+          if [ -z "$FINGERPRINT" ]; then
+            # Parmak izi tanımlı değil: yalnız sunucunun açık kimlik anahtarı okunur, GİRİŞ YAPILMAZ.
+            echo "::warning::MZA_LAB_HOST_FINGERPRINT tanımlı değil; giriş yapılmadı."
+            echo "Sunucunun bildirdiği ED25519 parmak izi: ${gorulen:-okunamadı}"
+            echo "Bu değeri sağlayıcı konsolunda 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub' ile karşılaştırıp"
+            echo "MZA_LAB_HOST_FINGERPRINT sırrına girin; sonra adımı yeniden çalıştırın."
+            exit 1
+          fi
           if [ -z "$gorulen" ] || [ "$gorulen" != "$FINGERPRINT" ]; then
             echo "::error::Sunucu parmak izi eşleşmedi; bağlanılmadı."; exit 1
           fi
           echo "Sunucu kimliği doğrulandı."
+          if ! grep -q '^YONTEM=\(anahtar\|parola\)$' "$GITHUB_ENV"; then
+            echo "::error::Eksik sır: MZA_LAB_SSH_KEY ya da MZA_LAB_PASSWORD"; exit 1
+          fi
       - name: Kodu gönder ve adımı çalıştır
         env:
           SSHPASS: ${{ secrets.MZA_LAB_PASSWORD }}
