@@ -1,0 +1,11 @@
+# MZA model hattı: veri, ağırlık ve checkpoint depoya konmaz (boyut ve lisans).
+mza_model/KOD_SURUMU
+mza_model/data/
+mza_model/datasets/
+mza_model/checkpoints/
+mza_model/ciktilar/
+*.bin
+*.pt
+*.safetensors
+__pycache__/
+*.pyc

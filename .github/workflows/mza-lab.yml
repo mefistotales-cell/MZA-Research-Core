@@ -1,0 +1,78 @@
+# MZA model laboratuvarı: eski sunucu (4 CPU / 8 GB RAM) kurulumu ve ölçümü.
+# Yalnız elle başlatılır. Üretim (AgroEngine) sunucusuna ve onun sırlarına dokunmaz.
+#
+# Gerekli GitHub Secrets (bu depoda; değerler loga yazılmaz):
+#   MZA_LAB_HOST, MZA_LAB_PORT, MZA_LAB_USER, MZA_LAB_SSH_KEY (özel anahtar)
+#   MZA_LAB_HOST_FINGERPRINT ("SHA256:..."; sunucuda: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)
+# Parmak izi boşsa ya da eşleşmezse bağlanılmaz (ilk kullanımda güven yok).
+#
+# Adımlar (mza_model/kurulum/eski_sunucu_kur.sh):
+#   kontrol        — yalnız okur: CPU, bellek, swap, disk, GPU, Python
+#   sifirla-liste  — eski AgroEngine kalıntısını listeler, silmez
+#   sifirla-uygula — eski AgroEngine'i kaldırır (birimler, /opt|/var/lib|/etc/agroengine, SearXNG)
+#   kur     — 'mza' kullanıcısı, /srv/mza-lab, sanal ortam, CPU PyTorch; eğitim başlatmaz
+#   olc     — sınırlı CPU hız ölçümü (MemoryMax=6500M, Nice=19); eğitim değildir
+name: MZA lab (eski sunucu)
+on:
+  workflow_dispatch:
+    inputs:
+      adim:
+        description: "Adım"
+        required: true
+        default: kontrol
+        type: choice
+        options: [kontrol, sifirla-liste, sifirla-uygula, kur, olc]
+permissions:
+  contents: read
+concurrency:
+  group: mza-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HOST: ${{ secrets.MZA_LAB_HOST }}
+      PORT: ${{ secrets.MZA_LAB_PORT }}
+      USER_NAME: ${{ secrets.MZA_LAB_USER }}
+      FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT }}
+      ADIM: ${{ inputs.adim }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Sırları denetle
+        run: |
+          eksik=""
+          for ad in HOST USER_NAME FINGERPRINT; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
+          if [ -n "$eksik" ]; then echo "::error::Eksik MZA_LAB_* sırları:$eksik"; exit 1; fi
+          case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
+      - name: SSH anahtarı ve sunucu kimliği
+        env:
+          SSH_KEY: ${{ secrets.MZA_LAB_SSH_KEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then echo "::error::Eksik sır: MZA_LAB_SSH_KEY"; exit 1; fi
+          PORT="${PORT:-22}"; echo "PORT=$PORT" >> "$GITHUB_ENV"
+          install -d -m 700 ~/.ssh
+          umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_mza_lab
+          ssh-keyscan -p "$PORT" -t ed25519 "$HOST" 2>/dev/null > ~/.ssh/known_hosts
+          gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | head -1)"
+          if [ -z "$gorulen" ] || [ "$gorulen" != "$FINGERPRINT" ]; then
+            echo "::error::Sunucu parmak izi eşleşmedi; bağlanılmadı."; exit 1
+          fi
+          echo "Sunucu kimliği doğrulandı."
+      - name: Kodu gönder ve adımı çalıştır
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > mza_model/KOD_SURUMU
+          uzak="/tmp/mza-kurulum-${GITHUB_RUN_ID}"
+          SSH="ssh -i $HOME/.ssh/id_mza_lab -p $PORT -o BatchMode=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes $USER_NAME@$HOST"
+          tar -czf - mza_model | $SSH "rm -rf '$uzak' && mkdir -p '$uzak' && tar -xzf - -C '$uzak'"
+          if [ "$USER_NAME" = root ]; then SUDO=""; else SUDO="sudo -n"; fi
+          set +e
+          $SSH "cd '$uzak' && $SUDO bash mza_model/kurulum/eski_sunucu_kur.sh '$ADIM'"
+          kod=$?
+          $SSH "rm -rf '$uzak'"
+          exit $kod
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f ~/.ssh/id_mza_lab

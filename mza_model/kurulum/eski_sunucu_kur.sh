@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # MZA model laboratuvarı kurulumu: eski sunucu (4 CPU / 8 GB RAM, GPU beklenmez).
-# Üretim (AgroEngine) sunucusu için DEĞİLDİR; /opt/agroengine ve /var/lib/agroengine'e dokunmaz.
+# Üretim (AgroEngine) sunucusu için DEĞİLDİR. Üretim artık yeni sunucudadır (20.12.2026);
+# eski sunucudaki AgroEngine kalıntısı 'sifirla-uygula' ile kaldırılır.
 #
 # Kullanım (depo kökünden):
-#   sudo bash mza_model/kurulum/eski_sunucu_kur.sh kontrol   # yalnız okur
+#   sudo bash mza_model/kurulum/eski_sunucu_kur.sh kontrol         # yalnız okur
+#   sudo bash mza_model/kurulum/eski_sunucu_kur.sh sifirla-liste   # silinecekleri listeler, silmez
+#   sudo bash mza_model/kurulum/eski_sunucu_kur.sh sifirla-uygula  # eski AgroEngine'i kaldırır
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh kur       # kullanıcı, klasör, sanal ortam, paketler
 #   sudo bash mza_model/kurulum/eski_sunucu_kur.sh olc       # CPU eğitim hızı ölçümü (eğitim değil)
 #
 # Ne yapar:
 #   kontrol: işletim sistemi, CPU, bellek, swap, disk, GPU, Python. Hiçbir şey yazmaz.
+#   sifirla: agroengine-* systemd birimleri, cloudflared birimi, agroengine-searxng kapsayıcısı,
+#            /opt/agroengine, /var/lib/agroengine, /etc/agroengine (sırlar dahil), agroengine
+#            kullanıcısı. İşletim sistemi, SSH, güvenlik duvarı ve diğer kullanıcılar DEĞİŞMEZ.
 #   kur:     'mza' sistem kullanıcısı (giriş kabuğu yok), /srv/mza-lab, python3-venv,
 #            /srv/mza-lab/venv içinde CPU PyTorch + mza_model/requirements.txt, kodun kopyası.
 #            Servis, zamanlayıcı, port, güvenlik duvarı DEĞİŞMEZ. Eğitim BAŞLATMAZ.
@@ -44,10 +50,62 @@ kontrol() {
   ls -ld "$LAB" 2>/dev/null || echo "$LAB yok"
 }
 
+SIFIRLA_YOLLAR=(/opt/agroengine /var/lib/agroengine /etc/agroengine /etc/cloudflared)
+
+sifirla_birimler() {
+  { systemctl list-unit-files --no-legend 'agroengine*' 2>/dev/null; systemctl list-unit-files --no-legend 'cloudflared*' 2>/dev/null; } \
+    | awk '{print $1}' | sort -u
+}
+
+sifirla_liste() {
+  say "Sunucu"
+  hostname; free -m | head -2
+  if systemctl list-units --no-legend 'agroengine-cycle*' 2>/dev/null | grep -q running; then
+    echo "UYARI: agroengine-cycle şu an ÇALIŞIYOR. Bu sunucunun üretim olmadığından emin olun."
+  fi
+  say "Kaldırılacak systemd birimleri"
+  sifirla_birimler || true
+  ls /etc/systemd/system/agroengine-* /etc/systemd/system/cloudflared* 2>/dev/null || true
+  say "Kaldırılacak Docker kapsayıcısı"
+  if command -v docker >/dev/null; then docker ps -a --filter name=agroengine --format '{{.Names}} {{.Status}}' || true; else echo "docker yok"; fi
+  say "Silinecek klasörler (boyut)"
+  for y in "${SIFIRLA_YOLLAR[@]}"; do [ -e "$y" ] && du -sh "$y" 2>/dev/null || echo "$y yok"; done
+  say "Silinecek kullanıcı"
+  id agroengine 2>/dev/null || echo "agroengine kullanıcısı yok"
+  say "Son değişen veri dosyaları (/var/lib/agroengine, ilk 15)"
+  find /var/lib/agroengine -type f -printf '%TY-%Tm-%Td %TH:%TM %10s %p\n' 2>/dev/null | sort -r | head -15 || true
+  echo
+  echo "Bu yalnız listedir; hiçbir şey silinmedi. Silmek için: sifirla-uygula"
+}
+
+sifirla_uygula() {
+  [ "$(id -u)" = 0 ] || { echo "sifirla-uygula root ister (sudo)"; exit 1; }
+  sifirla_liste
+  say "Birimler durduruluyor ve kaldırılıyor"
+  for b in $(sifirla_birimler); do
+    systemctl disable --now "$b" 2>/dev/null || true
+    echo "durdu: $b"
+  done
+  rm -f /etc/systemd/system/agroengine-* /etc/systemd/system/cloudflared.service
+  systemctl daemon-reload
+  systemctl reset-failed 2>/dev/null || true
+  say "Docker kapsayıcısı"
+  if command -v docker >/dev/null; then
+    for c in $(docker ps -a --filter name=agroengine --format '{{.Names}}'); do docker rm -f "$c"; done
+  fi
+  say "Klasörler"
+  for y in "${SIFIRLA_YOLLAR[@]}"; do [ -e "$y" ] && { rm -rf --one-file-system "$y"; echo "silindi: $y"; }; done
+  say "Kullanıcı"
+  if id agroengine >/dev/null 2>&1; then userdel agroengine && echo "silindi: agroengine"; fi
+  say "Sonuç"
+  sifirla_birimler | grep . && echo "UYARI: kalan birim var" || echo "agroengine/cloudflared birimi kalmadı"
+  df -h /
+}
+
 kur() {
   [ "$(id -u)" = 0 ] || { echo "kur adımı root ister (sudo)"; exit 1; }
   if systemctl list-units --no-legend 'agroengine-cycle*' 2>/dev/null | grep -q .; then
-    echo "UYARI: bu sunucuda agroengine-cycle var; bu betik üretim sunucusu için değildir. Durduruldu."
+    echo "UYARI: bu sunucuda agroengine-cycle var. Eski kurulumsa önce: sifirla-liste, sifirla-uygula. Durduruldu."
     exit 1
   fi
   say "Paketler (python3-venv, git)"
@@ -59,7 +117,9 @@ kur() {
   say "Kod kopyası ($KOK/mza_model → $LAB/mza_model)"
   rm -rf "$LAB/mza_model.yeni"
   cp -a "$KOK/mza_model" "$LAB/mza_model.yeni"
-  (cd "$KOK" && git rev-parse HEAD 2>/dev/null || echo bilinmiyor) > "$LAB/mza_model.yeni/KOD_SURUMU"
+  # İş akışı KOD_SURUMU'nu (commit) yazar; elle çalıştırmada git'ten okunur.
+  [ -s "$LAB/mza_model.yeni/KOD_SURUMU" ] || \
+    (cd "$KOK" && git rev-parse HEAD 2>/dev/null || echo bilinmiyor) > "$LAB/mza_model.yeni/KOD_SURUMU"
   rm -rf "$LAB/mza_model"; mv "$LAB/mza_model.yeni" "$LAB/mza_model"
   chown -R "$KULLANICI:$KULLANICI" "$LAB/mza_model"
   say "Sanal ortam"
@@ -94,7 +154,9 @@ olc() {
 
 case "$ADIM" in
   kontrol) kontrol ;;
+  sifirla-liste) sifirla_liste ;;
+  sifirla-uygula) sifirla_uygula ;;
   kur) kur ;;
   olc) olc ;;
-  *) echo "adım: kontrol | kur | olc"; exit 2 ;;
+  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc"; exit 2 ;;
 esac
