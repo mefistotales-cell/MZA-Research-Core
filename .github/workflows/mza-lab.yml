@@ -46,7 +46,8 @@ jobs:
       HOST: ${{ secrets.MZA_LAB_HOST }}
       PORT: ${{ secrets.MZA_LAB_PORT || '22666' }}
       USER_NAME: ${{ secrets.MZA_LAB_USER || 'root' }}
-      FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT }}
+      # ED25519, ssh-keyscan ile okundu (çalıştırma 50696078722, 20.12.2026); üretim sunucusununkinden farklı.
+      FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT || 'SHA256:8C9fvQY2odrqZksnAfAByoXyp/jZKvCCcrIFI93M0q8' }}
       ADIM: ${{ inputs.adim }}
       ONAY: ${{ inputs.onay }}
     steps:
