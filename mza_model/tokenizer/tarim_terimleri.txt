@@ -1,0 +1,197 @@
+# MZA tokenizer derlemi: tarım/hayvancılık belge süzgeci terimleri.
+# Eşleşme sözcük başındandır ve ekleri kapsar (buğday → buğdayın, buğdayda).
+# Başka sözcüklerin önekini oluşturan ya da çok anlamlı kısa sözcükler bilerek
+# alınmadı: bal (balkon), yem (yemek), ekim (ay), mısır (ülke), süt (sütun),
+# mera (merak), sera (seramik), hindi (Hindistan), arı (arıza), şap (şapka),
+# elma (elmas), rasyon (rasyonel), et, un, verim.
+# Bir belge en az --tarim-esik (öntanım 3) FARKLI terim içerirse tarım havuzuna girer.
+# Değerlendirme betiği aynı listeyi terim parçalanması ölçümünde kullanır.
+# "~" ile başlayan terimler ZAYIFtır (ürün ve hayvan adları; yemek tarifinde de geçer).
+# Bir belgenin tarım havuzuna girmesi için en az 3 farklı terim VE en az 2 farklı güçlü terim gerekir.
+# (20 Aralık 2026'daki 12 belgelik elle kontrolde zayıf terimlerle yaklaşık 5/12 yanlış eşleşme görüldü.)
+
+# genel
+tarım
+tarımsal
+ziraat
+zirai
+çiftçi
+tarla
+hasat
+~tohum
+~fide
+~fidan
+nadas
+anız
+münavebe
+ekim nöbeti
+dekar
+hektar
+örtü altı
+seracılık
+organik tarım
+iyi tarım
+kırsal kalkınma
+tarım arazi
+toprak analizi
+toprak işleme
+traktör
+biçerdöver
+pulluk
+mibzer
+
+# bitkisel üretim
+~buğday
+~arpa
+~çavdar
+~yulaf
+~çeltik
+~dane mısır
+~silajlık mısır
+~mısır silajı
+~pamuk
+~ayçiçeği
+~kanola
+~soya fasulye
+~şeker pancarı
+~patates
+~domates
+~biber
+~patlıcan
+~salatalık
+~karpuz
+~kavun
+~nohut
+~mercimek
+~kuru fasulye
+~zeytin
+~fındık
+~antep fıstığı
+~narenciye
+~turunçgil
+~limon
+~mandalina
+~portakal
+~üzüm
+~bağcılık
+~kayısı
+~kiraz
+~meyve bahçe
+~elma bahçe
+~elma üretim
+~meyvecilik
+~sebzecilik
+~yonca
+~korunga
+~fiğ
+~yem bitki
+~çay tarımı
+~tütün
+
+# toprak, besleme, gübre
+gübre
+gübreleme
+azotlu
+fosforlu
+potasyum
+amonyum nitrat
+üre gübre
+kompost
+ahır gübresi
+toprak tuzlu
+toprak nemi
+organik madde
+
+# sulama, iklim
+sulama
+damla sulama
+yağmurlama
+sulama birliği
+kuraklık
+zirai don
+dolu zararı
+yağış rejimi
+evapotranspirasyon
+taban suyu
+
+# hastalık, zararlı, mücadele
+~ilaçlama
+pestisit
+herbisit
+fungisit
+insektisit
+bitki koruma
+bitki hastalık
+zararlı böcek
+yabancı ot
+süne
+kımıl
+pas hastalığı
+mildiyö
+külleme
+karpokapsa
+akdeniz meyve sineği
+biyolojik mücadele
+entegre mücadele
+karantina
+
+# hayvancılık
+hayvancılık
+büyükbaş
+küçükbaş
+~sığır
+~manda
+~koyun
+~keçi
+~kuzu
+~oğlak
+buzağı
+düve
+~dana eti
+~besi
+besicilik
+süt sığırı
+~çiğ süt
+süt üretim
+süt verimi
+kaba yem
+karma yem
+yem rasyonu
+silaj
+mera ıslahı
+meralar
+~ahır
+ağıl
+kümes
+~tavukçuluk
+yumurta tavuğu
+~etlik piliç
+arıcılık
+bal arısı
+su ürünleri
+veteriner
+aşılama
+şap hastalığı
+brucella
+koyun keçi vebası
+
+# ekonomi, destek, kurum
+tarımsal destek
+mazot desteği
+gübre desteği
+hayvancılık desteği
+çiftçi kayıt sistemi
+tarım kredi
+ziraat bankası
+ziraat odası
+ticaret borsası
+taban fiyat
+alım fiyatı
+~hububat
+tmo
+tigem
+tagem
+tarsim
+tkdk
+tarım ve orman bakanlığı
+tarım il müdürlüğü
