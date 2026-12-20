@@ -72,22 +72,32 @@ jobs:
             umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_mza_lab
             echo "YONTEM=anahtar" >> "$GITHUB_ENV"
           elif [ -n "$LAB_PASSWORD" ]; then
-            sudo apt-get -y -q install sshpass >/dev/null
+            sudo apt-get -y -q install sshpass >/dev/null 2>&1 || { sudo apt-get -q update >/dev/null && sudo apt-get -y -q install sshpass >/dev/null; }
             echo "YONTEM=parola" >> "$GITHUB_ENV"
           else
             echo "YONTEM=yok" >> "$GITHUB_ENV"
           fi
-          ssh-keyscan -p "$PORT" -t ed25519 "$HOST" 2>/dev/null > ~/.ssh/known_hosts
-          gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | head -1)"
+          # Erişim teşhisi (sır değerleri yazdırılmaz; IP GitHub tarafından maskelenir).
+          if timeout 10 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
+            echo "TCP $PORT: açık"
+          else
+            kod=$?; [ "$kod" = 124 ] && echo "TCP $PORT: zaman aşımı (güvenlik duvarı ya da yanlış port olabilir)" \
+              || echo "TCP $PORT: bağlantı reddedildi ya da ulaşılamadı (kod $kod)"
+          fi
+          ssh-keyscan -T 15 -p "$PORT" -t ed25519,ecdsa,rsa "$HOST" 2>/tmp/keyscan.err > ~/.ssh/known_hosts || true
+          grep -v '^#' /tmp/keyscan.err | sed 's/^/keyscan: /' | head -5 || true
+          ssh-keygen -lf ~/.ssh/known_hosts -E sha256 2>/dev/null | awk '{print "Sunucu anahtarı: " $4 " " $2}' || true
+          gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 2>/dev/null | awk '$4 ~ /ED25519/ {print $2}' | head -1 || true)"
+          [ -n "$gorulen" ] || gorulen="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 2>/dev/null | awk '{print $2}' | head -1 || true)"
           if [ -z "$FINGERPRINT" ]; then
             # Parmak izi tanımlı değil: yalnız sunucunun açık kimlik anahtarı okunur, GİRİŞ YAPILMAZ.
             echo "::warning::MZA_LAB_HOST_FINGERPRINT tanımlı değil; giriş yapılmadı."
-            echo "Sunucunun bildirdiği ED25519 parmak izi: ${gorulen:-okunamadı}"
+            echo "Sunucunun bildirdiği parmak izi (ED25519 öncelikli): ${gorulen:-okunamadı}"
             echo "Bu değeri sağlayıcı konsolunda 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub' ile karşılaştırıp"
             echo "MZA_LAB_HOST_FINGERPRINT sırrına girin; sonra adımı yeniden çalıştırın."
             exit 1
           fi
-          if [ -z "$gorulen" ] || [ "$gorulen" != "$FINGERPRINT" ]; then
+          if [ -z "$gorulen" ] || ! ssh-keygen -lf ~/.ssh/known_hosts -E sha256 2>/dev/null | awk '{print $2}' | grep -qxF "$FINGERPRINT"; then
             echo "::error::Sunucu parmak izi eşleşmedi; bağlanılmadı."; exit 1
           fi
           echo "Sunucu kimliği doğrulandı."
