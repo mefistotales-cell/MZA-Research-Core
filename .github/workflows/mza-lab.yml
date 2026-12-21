@@ -121,7 +121,7 @@ jobs:
         run: |
           printf '%s\n' "$GITHUB_SHA" > mza_model/KOD_SURUMU
           uzak="/tmp/mza-kurulum-${GITHUB_RUN_ID}"
-          ORTAK="-p $PORT -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
+          ORTAK="-p $PORT -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10"
           if [ "$YONTEM" = anahtar ]; then
             unset SSHPASS
             SSH="ssh -i $HOME/.ssh/id_mza_lab $ORTAK -o BatchMode=yes -o PasswordAuthentication=no $USER_NAME@$HOST"

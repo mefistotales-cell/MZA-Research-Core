@@ -190,7 +190,7 @@ olc() {
     systemd-run --quiet --wait --collect --pipe \
       -p MemoryMax="${sinir_mb}M" -p Nice=10 -p CPUWeight=100 \
       --uid="$KULLANICI" --gid="$KULLANICI" --working-directory="$LAB/mza_model" \
-      "$LAB/venv/bin/python" tools/cpu_olcum.py --preset "$preset" --batch "$batch" --vocab 32768 --adim 3 \
+      "$LAB/venv/bin/python" tools/cpu_olcum.py --preset "$preset" --batch "$batch" --vocab 32768 --adim 2 --isinma 1 \
       --threads "$(nproc)" --json "$LAB/ciktilar/cpu_olcum_${preset}_b${batch}.json" \
       || echo "ölçüm başarısız (bellek sınırı olabilir): $preset batch $batch"
   done
