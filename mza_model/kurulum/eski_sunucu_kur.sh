@@ -20,7 +20,7 @@
 #   kur:     'mza' sistem kullanıcısı (giriş kabuğu yok), /srv/mza-lab, python3-venv,
 #            /srv/mza-lab/venv içinde CPU PyTorch + mza_model/requirements.txt, kodun kopyası.
 #            Servis, zamanlayıcı, port, güvenlik duvarı DEĞİŞMEZ. Eğitim BAŞLATMAZ.
-#   olc:     mza kullanıcısıyla, systemd-run sınırları altında (MemoryMax=6500M, Nice=19)
+#   olc:     mza kullanıcısıyla, sunucunun bütün belleği (MemoryMax = toplam - 400 MB) ve bütün çekirdekleriyle
 #            tools/cpu_olcum.py: baby ve small ön ayarlarında token/sn ve tepe bellek.
 # Her adım tekrar çalıştırılabilir.
 set -euo pipefail
@@ -178,16 +178,21 @@ kur() {
 
 olc() {
   [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
-  # Ölçülen (20.12.2026, 4 vCPU bulut konteyneri): baby, batch 4 → tepe 4,2 GB.
-  # 8 GB makinede small için batch 2 kullanılır.
-  for preset_batch in baby:4 small:2; do
+  # Sunucunun bütün belleği kullanılır; işletim sistemine ~400 MB bırakılır (MemoryMax), takas açık kalır.
+  # Ölçülen (20.12.2026, bulut konteyneri): baby batch 4 → tepe 4,2 GB. 4 GB'lık makinede batch küçültülür.
+  toplam_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+  sinir_mb=$(( toplam_mb - 400 ))
+  if [ "$toplam_mb" -ge 7500 ]; then plan="baby:4 small:2"; else plan="baby:2 baby:1 small:1"; fi
+  echo "toplam bellek ${toplam_mb} MB → MemoryMax ${sinir_mb}M; çekirdek $(nproc); plan: $plan"
+  for preset_batch in $plan; do
     preset="${preset_batch%%:*}"; batch="${preset_batch##*:}"
     say "CPU ölçümü: $preset (batch $batch)"
     systemd-run --quiet --wait --collect --pipe \
-      -p MemoryMax=6500M -p Nice=19 -p CPUWeight=20 -p IOWeight=20 \
+      -p MemoryMax="${sinir_mb}M" -p Nice=10 -p CPUWeight=100 \
       --uid="$KULLANICI" --gid="$KULLANICI" --working-directory="$LAB/mza_model" \
-      "$LAB/venv/bin/python" tools/cpu_olcum.py --preset "$preset" --batch "$batch" --vocab 32768 --adim 4 \
-      --json "$LAB/ciktilar/cpu_olcum_${preset}.json"
+      "$LAB/venv/bin/python" tools/cpu_olcum.py --preset "$preset" --batch "$batch" --vocab 32768 --adim 3 \
+      --threads "$(nproc)" --json "$LAB/ciktilar/cpu_olcum_${preset}_b${batch}.json" \
+      || echo "ölçüm başarısız (bellek sınırı olabilir): $preset batch $batch"
   done
   echo "Sonuçlar: $LAB/ciktilar/cpu_olcum_*.json"
 }
