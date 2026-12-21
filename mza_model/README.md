@@ -18,10 +18,15 @@ MZA, Lyra'nın Apache-2.0 lisanslı eğitim hattı üzerine kurulan, Türkçe ve
 | Ölçüm | Değer | Ortam, tarih |
 |---|---|---|
 | `baby` (44,6M parametre, vocab 32.768, blok 1.024, batch 4) | 1.067 token/sn, tepe bellek 4,2 GB | 4 vCPU Xeon bulut konteyneri, GPU yok, 20.12.2026 |
+| `baby`, batch 2, fp32 | **185 token/sn**, tepe 3,0 GB → 0,8B token ön eğitim ≈ 50 gün | Laboratuvar sunucusu: Xeon E5-4669 v3, 4 çekirdek, 3.915 MB RAM, GPU yok; 21.12.2026 (çalıştırma 50705963765) |
+| `baby`, batch 1, fp32 | 169 token/sn, tepe 1,9 GB → ≈ 55 gün | aynı |
+| `small` (110,9M), batch 1, fp32 | 69,7 token/sn, tepe 3,3 GB → 2,2B token ≈ 365 gün | aynı |
 | Tarım süzgeci isabeti (elle, 20 belge) | ~15/20 tarım içerikli | FineWeb-2 tur_Latn, 20.12.2026 |
 | MZA 32k tokenizer, görülmeyen Türkçe metin | 1,57 token/kelime; 1.024 token ≈ 4.856 karakter; tarım terimi 2,14 parça | Lyra İngilizce: 4,61 token/kelime, %28,75 bayt yedeği |
 
 Lyra'nın kendi ölçümü (RTX 3060 Ti, 326M, 6,4B token): ~178 saat ön eğitim (`docs/architecture.md`).
+
+Laboratuvar sunucusunda bf16 donanımı (AVX-512 BF16 / AMX) yoktur; ölçüm aracı bu durumda fp32 kullanır (bf16 taklidiyle `baby` ölçümü 16 dakikada bitmemişti). Sunucu tokenizer, veri hazırlığı, küçük duman eğitimi, değerlendirme ve CPU çıkarımı için yeterlidir; tam ön eğitim için GPU gerekir.
 
 ## Laboratuvar sunucusu (GitHub Actions)
 
