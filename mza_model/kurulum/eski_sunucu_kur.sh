@@ -28,6 +28,7 @@
 #                (arka planda, mza-egitim; --resume ile sürer)
 #   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
 #   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
+#   ornek:       son checkpoint'te doğrulama kaybı ve örnek Türkçe metin (eğitimi durdurmaz; 1 çekirdek, 1,2 GB)
 # Her adım tekrar çalıştırılabilir.
 set -euo pipefail
 
@@ -230,6 +231,17 @@ egit_durum() {
   df -h / | tail -1
 }
 
+ornek() {  # eğitim sürerken checkpoint değerlendirmesi: tek çekirdek, en düşük öncelik, ayrı bellek sınırı
+  local preset="${MZA_PRESET:-baby}" ck
+  ck="$LAB/checkpoints/$preset/best.pt"; [ -f "$ck" ] || ck="$LAB/checkpoints/$preset/last.pt"
+  [ -f "$ck" ] || { echo "checkpoint yok: $LAB/checkpoints/$preset"; exit 1; }
+  systemd-run --quiet --wait --collect --pipe --uid="$KULLANICI" --gid="$KULLANICI" \
+    --working-directory="$LAB/mza_model" -p MemoryMax=1200M -p Nice=19 -p CPUWeight=10 -p IOWeight=10 \
+    --setenv=OMP_NUM_THREADS=1 "$LAB/venv/bin/python" tools/ornek_uret.py --ckpt "$ck" \
+    --data-dir "$LAB/veri/pretrain" --threads 1 --json "$LAB/ciktilar/ornek-$preset-$(date -u +%Y%m%dT%H%M%SZ).json" \
+    || echo "örnek üretimi başarısız (bellek sınırı olabilir); eğitim etkilenmez"
+}
+
 egit_durdur() {
   if birim_calisiyor "$EGITIM_BIRIM"; then
     systemctl stop "$EGITIM_BIRIM" && echo "durduruldu (SIGINT; interrupt.pt kaydedilir, --resume ile sürer)"
@@ -308,5 +320,6 @@ case "$ADIM" in
   egit-baslat) egit_baslat ;;
   egit-durum) egit_durum ;;
   egit-durdur) egit_durdur ;;
-  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-durum | egit-durdur"; exit 2 ;;
+  ornek) ornek ;;
+  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-durum | egit-durdur | ornek"; exit 2 ;;
 esac
