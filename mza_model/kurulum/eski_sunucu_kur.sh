@@ -180,6 +180,8 @@ olc() {
   [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
   # Sunucunun bütün belleği kullanılır; işletim sistemine ~400 MB bırakılır (MemoryMax), takas açık kalır.
   # Ölçülen (20.12.2026, bulut konteyneri): baby batch 4 → tepe 4,2 GB. 4 GB'lık makinede batch küçültülür.
+  # Yarım kalmış önceki ölçüm (SSH koparsa systemd birimi sürer) CPU'yu meşgul etmesin.
+  if pkill -u "$KULLANICI" -f tools/cpu_olcum.py 2>/dev/null; then echo "önceki ölçüm süreci durduruldu"; sleep 2; fi
   toplam_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
   sinir_mb=$(( toplam_mb - 400 ))
   if [ "$toplam_mb" -ge 7500 ]; then plan="baby:4 small:2"; else plan="baby:2 baby:1 small:1"; fi
