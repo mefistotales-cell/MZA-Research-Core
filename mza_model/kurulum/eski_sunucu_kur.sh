@@ -22,7 +22,8 @@
 #            Servis, zamanlayıcı, port, güvenlik duvarı DEĞİŞMEZ. Eğitim BAŞLATMAZ.
 #   olc:     mza kullanıcısıyla, sunucunun bütün belleği (MemoryMax = toplam - 400 MB) ve bütün çekirdekleriyle
 #            tools/cpu_olcum.py: baby ve small ön ayarlarında token/sn ve tepe bellek.
-#   veri:        FineWeb-2 Türkçe derlemi + MZA tokenizer → $LAB/veri/pretrain (arka planda, mza-veri)
+#   veri:        AgroEngine hazinesi ve belgeleri (lisans kapılı) + FineWeb-2 Türkçe + MZA tokenizer
+#                → $LAB/veri/pretrain (arka planda, mza-veri); AgroEngine derlemi 2 kez, önce alan metni
 #   egit-baslat: baby deneme ön eğitimi, 20M token (arka planda, mza-egitim; --resume ile sürer)
 #   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
 #   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
@@ -171,11 +172,23 @@ arka_plan() {  # arka_plan <birim> <günlük> <komut...>
 veri() {
   [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
   if birim_calisiyor "$VERI_BIRIM"; then echo "$VERI_BIRIM zaten çalışıyor"; exit 0; fi
-  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri/derlem" "$LAB/veri/pretrain" "$LAB/ciktilar"
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri/derlem" "$LAB/veri/pretrain" "$LAB/ciktilar" \
+    "$LAB/veri/agroengine/kod"
+  # AgroEngine (herkese açık depo): data dalındaki hazine kopyası ve Türkçe belgeler. Salt okunur kullanılır.
+  local ae="https://raw.githubusercontent.com/mefistotales-cell/AgroEngine-Continuous-Intelligence/data/archive/research.duckdb"
+  local kod="https://codeload.github.com/mefistotales-cell/AgroEngine-Continuous-Intelligence/tar.gz/main"
   arka_plan "$VERI_BIRIM" "$LAB/ciktilar/veri.log" /bin/bash -c \
-    "set -e; '$LAB/venv/bin/python' tokenizer/prepare_corpus.py --out '$LAB/veri/derlem' && \
+    "set -euo pipefail; cd '$LAB/mza_model'; echo '[veri] AgroEngine hazinesi ve belgeleri'; \
+     curl -fsSL --retry 3 --max-filesize 100000000 -o '$LAB/veri/agroengine/research.duckdb' '$ae'; \
+     curl -fsSL --retry 3 '$kod' | tar -xz -C '$LAB/veri/agroengine/kod' --strip-components=1 \
+       --wildcards '*/docs/*' '*/MODULES.md' '*/README.md' '*/ROADMAP.md' '*/config/agrovoc_concepts.json'; \
+     '$LAB/venv/bin/python' tools/agroengine_derlem.py --arsiv '$LAB/veri/agroengine/research.duckdb' \
+       --agroengine-kok '$LAB/veri/agroengine/kod' --out '$LAB/veri/derlem'; \
+     echo '[veri] FineWeb-2 Türkçe örneklemi'; \
+     '$LAB/venv/bin/python' tokenizer/prepare_corpus.py --out '$LAB/veri/derlem'; \
+     echo '[veri] tokenleştirme'; \
      '$LAB/venv/bin/python' tools/veri_hazirla.py --derlem '$LAB/veri/derlem' --out '$LAB/veri/pretrain' \
-       --token-butcesi $VERI_TOKEN && echo VERI_TAMAM"
+       --token-butcesi $VERI_TOKEN; echo VERI_TAMAM"
 }
 
 egit_baslat() {

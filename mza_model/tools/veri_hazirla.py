@@ -48,13 +48,17 @@ class Yazici:
 
 
 def belgeler(dosyalar, tohum):
-    """(kaynak, metin) çiftleri; dosyalar karıştırılmış sırayla, satır satır."""
-    satirlar = []
-    for ad, yol in dosyalar:
+    """(kaynak, metin) çiftleri. Alan metinleri (agroengine, tarim) önce ve tekrar sayısıyla, genel en son.
+    train.py rastgele pencereden örneklediği için sıra eğitimi etkilemez; bütçe dolarken önce genel
+    metin kesilir, alan metni korunur."""
+    rnd = random.Random(tohum)
+    for ad, yol, tekrar in dosyalar:
         with open(yol, encoding="utf-8") as f:
-            satirlar.extend((ad, s.rstrip("\n")) for s in f if s.strip())
-    random.Random(tohum).shuffle(satirlar)
-    return satirlar
+            satirlar = [s.rstrip("\n") for s in f if s.strip()]
+        for _ in range(tekrar):
+            rnd.shuffle(satirlar)
+            for s in satirlar:
+                yield ad, s
 
 
 def main():
@@ -64,6 +68,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--token-butcesi", type=float, default=20e6)
     ap.add_argument("--val-her", type=int, default=200)
+    ap.add_argument("--agroengine-tekrar", type=int, default=2, help="AgroEngine derlemi kaç kez girer")
     ap.add_argument("--tohum", type=int, default=20261221)
     args = ap.parse_args()
 
@@ -73,12 +78,14 @@ def main():
     tok = Tokenizer(out / "tok.model")
     bos, eos = SPECIAL_TOKENS["<bos>"], SPECIAL_TOKENS["<eos>"]
     d = Path(args.derlem)
-    dosyalar = [(ad, d / f"{ad}.txt") for ad in ("genel", "tarim") if (d / f"{ad}.txt").exists()]
+    tekrar = {"agroengine": args.agroengine_tekrar, "tarim": 1, "genel": 1}
+    dosyalar = [(ad, d / f"{ad}.txt", tekrar[ad]) for ad in ("agroengine", "tarim", "genel")
+                if (d / f"{ad}.txt").exists()]
     if not dosyalar:
-        raise SystemExit(f"{d} içinde genel.txt / tarim.txt yok")
+        raise SystemExit(f"{d} içinde agroengine.txt / tarim.txt / genel.txt yok")
 
     yz = {"train": Yazici(out / "train_ids.bin"), "val": Yazici(out / "val_ids.bin")}
-    sayim = {ad: {"belge": 0, "train": 0, "val": 0} for ad, _ in dosyalar}
+    sayim = {ad: {"belge": 0, "train": 0, "val": 0, "tekrar": n} for ad, _, n in dosyalar}
     t0, butce = time.time(), int(args.token_butcesi)
     for i, (ad, metin) in enumerate(belgeler(dosyalar, args.tohum)):
         ids = [bos] + tok.encode(metin) + [eos]
