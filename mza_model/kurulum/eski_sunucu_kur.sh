@@ -24,7 +24,8 @@
 #            tools/cpu_olcum.py: baby ve small ön ayarlarında token/sn ve tepe bellek.
 #   veri:        AgroEngine hazinesi ve belgeleri (lisans kapılı) + FineWeb-2 Türkçe + MZA tokenizer
 #                → $LAB/veri/pretrain (arka planda, mza-veri); AgroEngine derlemi 2 kez, önce alan metni
-#   egit-baslat: baby deneme ön eğitimi, 20M token (arka planda, mza-egitim; --resume ile sürer)
+#   egit-baslat: deneme ön eğitimi, 20M token; MZA_PRESET=baby (öntanım) | small
+#                (arka planda, mza-egitim; --resume ile sürer)
 #   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
 #   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
 # Her adım tekrar çalıştırılabilir.
@@ -172,8 +173,10 @@ arka_plan() {  # arka_plan <birim> <günlük> <komut...>
 veri() {
   [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
   if birim_calisiyor "$VERI_BIRIM"; then echo "$VERI_BIRIM zaten çalışıyor"; exit 0; fi
-  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri/derlem" "$LAB/veri/pretrain" "$LAB/ciktilar" \
-    "$LAB/veri/agroengine/kod"
+  # Her klasör ayrı verilir: install -d ara klasörleri root'a ait bırakır (21.12.2026: veri/agroengine
+  # root'a ait kaldı, mza kullanıcısı arşivi yazamadı → curl 23).
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri" "$LAB/veri/derlem" "$LAB/veri/pretrain" \
+    "$LAB/ciktilar" "$LAB/veri/agroengine" "$LAB/veri/agroengine/kod"
   # AgroEngine (herkese açık depo): data dalındaki hazine kopyası ve Türkçe belgeler. Salt okunur kullanılır.
   local ae="https://raw.githubusercontent.com/mefistotales-cell/AgroEngine-Continuous-Intelligence/data/archive/research.duckdb"
   local kod="https://codeload.github.com/mefistotales-cell/AgroEngine-Continuous-Intelligence/tar.gz/main"
@@ -195,11 +198,19 @@ egit_baslat() {
   [ -f "$LAB/veri/pretrain/meta.json" ] || { echo "Önce: veri (meta.json yok)"; exit 1; }
   if birim_calisiyor "$VERI_BIRIM"; then echo "veri hazırlığı sürüyor; bitmesini bekleyin"; exit 1; fi
   if birim_calisiyor "$EGITIM_BIRIM"; then echo "$EGITIM_BIRIM zaten çalışıyor"; exit 0; fi
-  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/checkpoints/baby"
-  # baby (44,6M), fp32, batch 2 x birikim 8 = 16.384 token/adım; ölçülen ~185 token/sn (olc, 21.12.2026).
-  arka_plan "$EGITIM_BIRIM" "$LAB/ciktilar/egitim.log" "$LAB/venv/bin/python" train.py \
-    --data-dir "$LAB/veri/pretrain" --ckpt-dir "$LAB/checkpoints/baby" --preset baby \
-    --block-size 1024 --batch-size 2 --accum-steps 8 --tokens "$EGITIM_TOKEN" --lr 6e-4 \
+  # Ön ayar (MZA_PRESET): adım başına 16.384 token; ölçülen hızlar (olc, 21.12.2026, fp32):
+  #   baby  (44,6M):  batch 2 x birikim 8,  ~185 token/sn, tepe 3,0 GB → 20M token ≈ 30 saat
+  #   small (110,9M): batch 1 x birikim 16, ~70 token/sn,  tepe 3,3 GB → 20M token ≈ 80 saat
+  local preset="${MZA_PRESET:-baby}" batch accum
+  case "$preset" in
+    baby) batch=2; accum=8 ;;
+    small) batch=1; accum=16 ;;
+    *) echo "MZA_PRESET: baby | small"; exit 2 ;;
+  esac
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/checkpoints" "$LAB/checkpoints/$preset"
+  arka_plan "$EGITIM_BIRIM" "$LAB/ciktilar/egitim-$preset.log" "$LAB/venv/bin/python" train.py \
+    --data-dir "$LAB/veri/pretrain" --ckpt-dir "$LAB/checkpoints/$preset" --preset "$preset" \
+    --block-size 1024 --batch-size "$batch" --accum-steps "$accum" --tokens "$EGITIM_TOKEN" --lr 6e-4 \
     --eval-every 50 --eval-batches 4 --log-every 5 --no-compile --resume \
     --sample-prompt "Buğdayda azotlu gübreleme"
 }
@@ -212,10 +223,10 @@ egit_durum() {
   if [ -f "$LAB/veri/pretrain/meta.json" ]; then
     say "Veri (meta.json)"; head -c 900 "$LAB/veri/pretrain/meta.json"; echo
   fi
-  for g in veri egitim; do
+  for g in veri egitim-baby egitim-small; do
     [ -f "$LAB/ciktilar/$g.log" ] && { say "Son satırlar: $g.log"; tail -n 15 "$LAB/ciktilar/$g.log"; }
   done
-  say "Checkpoint'ler"; ls -lh "$LAB/checkpoints/baby" 2>/dev/null || echo "yok"
+  say "Checkpoint'ler"; ls -lh "$LAB"/checkpoints/*/ 2>/dev/null || echo "yok"
   df -h / | tail -1
 }
 
