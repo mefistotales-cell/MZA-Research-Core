@@ -22,6 +22,10 @@
 #            Servis, zamanlayıcı, port, güvenlik duvarı DEĞİŞMEZ. Eğitim BAŞLATMAZ.
 #   olc:     mza kullanıcısıyla, sunucunun bütün belleği (MemoryMax = toplam - 400 MB) ve bütün çekirdekleriyle
 #            tools/cpu_olcum.py: baby ve small ön ayarlarında token/sn ve tepe bellek.
+#   veri:        FineWeb-2 Türkçe derlemi + MZA tokenizer → $LAB/veri/pretrain (arka planda, mza-veri)
+#   egit-baslat: baby deneme ön eğitimi, 20M token (arka planda, mza-egitim; --resume ile sürer)
+#   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
+#   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
 # Her adım tekrar çalıştırılabilir.
 set -euo pipefail
 
@@ -142,8 +146,79 @@ sifirla_uygula() {
   df -h /
 }
 
+# --- MZA deneme eğitimi (21.12.2026) --------------------------------------------------------------
+# Uzun işler geçici systemd birimi olarak çalışır (SSH koparsa da sürer); günlük $LAB/ciktilar altında.
+VERI_BIRIM=mza-veri
+EGITIM_BIRIM=mza-egitim
+VERI_TOKEN="${MZA_VERI_TOKEN:-25000000}"
+EGITIM_TOKEN="${MZA_EGITIM_TOKEN:-20000000}"
+
+bellek_siniri() { echo "$(( $(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo) - 400 ))M"; }
+
+birim_calisiyor() { systemctl is-active --quiet "$1" 2>/dev/null; }
+
+arka_plan() {  # arka_plan <birim> <günlük> <komut...>
+  local birim="$1" gunluk="$2"; shift 2
+  systemctl reset-failed "$birim" 2>/dev/null || true
+  systemd-run --unit="$birim" --collect --uid="$KULLANICI" --gid="$KULLANICI" \
+    --working-directory="$LAB/mza_model" \
+    -p MemoryMax="$(bellek_siniri)" -p Nice=5 -p KillSignal=SIGINT -p TimeoutStopSec=600 \
+    -p StandardOutput="append:$gunluk" -p StandardError="append:$gunluk" \
+    --setenv=PYTHONUNBUFFERED=1 --setenv=OMP_NUM_THREADS="$(nproc)" "$@"
+  echo "başlatıldı: $birim (günlük: $gunluk)"
+}
+
+veri() {
+  [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
+  if birim_calisiyor "$VERI_BIRIM"; then echo "$VERI_BIRIM zaten çalışıyor"; exit 0; fi
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri/derlem" "$LAB/veri/pretrain" "$LAB/ciktilar"
+  arka_plan "$VERI_BIRIM" "$LAB/ciktilar/veri.log" /bin/bash -c \
+    "set -e; '$LAB/venv/bin/python' tokenizer/prepare_corpus.py --out '$LAB/veri/derlem' && \
+     '$LAB/venv/bin/python' tools/veri_hazirla.py --derlem '$LAB/veri/derlem' --out '$LAB/veri/pretrain' \
+       --token-butcesi $VERI_TOKEN && echo VERI_TAMAM"
+}
+
+egit_baslat() {
+  [ -f "$LAB/veri/pretrain/meta.json" ] || { echo "Önce: veri (meta.json yok)"; exit 1; }
+  if birim_calisiyor "$VERI_BIRIM"; then echo "veri hazırlığı sürüyor; bitmesini bekleyin"; exit 1; fi
+  if birim_calisiyor "$EGITIM_BIRIM"; then echo "$EGITIM_BIRIM zaten çalışıyor"; exit 0; fi
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/checkpoints/baby"
+  # baby (44,6M), fp32, batch 2 x birikim 8 = 16.384 token/adım; ölçülen ~185 token/sn (olc, 21.12.2026).
+  arka_plan "$EGITIM_BIRIM" "$LAB/ciktilar/egitim.log" "$LAB/venv/bin/python" train.py \
+    --data-dir "$LAB/veri/pretrain" --ckpt-dir "$LAB/checkpoints/baby" --preset baby \
+    --block-size 1024 --batch-size 2 --accum-steps 8 --tokens "$EGITIM_TOKEN" --lr 6e-4 \
+    --eval-every 50 --eval-batches 4 --log-every 5 --no-compile --resume \
+    --sample-prompt "Buğdayda azotlu gübreleme"
+}
+
+egit_durum() {
+  for b in "$VERI_BIRIM" "$EGITIM_BIRIM"; do
+    printf '%s: %s\n' "$b" "$(systemctl is-active "$b" 2>/dev/null || true)"
+  done
+  free -m | head -2; uptime
+  if [ -f "$LAB/veri/pretrain/meta.json" ]; then
+    say "Veri (meta.json)"; head -c 900 "$LAB/veri/pretrain/meta.json"; echo
+  fi
+  for g in veri egitim; do
+    [ -f "$LAB/ciktilar/$g.log" ] && { say "Son satırlar: $g.log"; tail -n 15 "$LAB/ciktilar/$g.log"; }
+  done
+  say "Checkpoint'ler"; ls -lh "$LAB/checkpoints/baby" 2>/dev/null || echo "yok"
+  df -h / | tail -1
+}
+
+egit_durdur() {
+  if birim_calisiyor "$EGITIM_BIRIM"; then
+    systemctl stop "$EGITIM_BIRIM" && echo "durduruldu (SIGINT; interrupt.pt kaydedilir, --resume ile sürer)"
+  else
+    echo "$EGITIM_BIRIM çalışmıyor"
+  fi
+}
+
 kur() {
   [ "$(id -u)" = 0 ] || { echo "kur adımı root ister (sudo)"; exit 1; }
+  if birim_calisiyor mza-egitim || birim_calisiyor mza-veri; then
+    echo "mza-egitim / mza-veri çalışıyor; kod kopyası değiştirilmedi (önce egit-durdur)."; exit 1
+  fi
   if systemctl list-units --no-legend 'agroengine-cycle*' 2>/dev/null | grep -q .; then
     echo "UYARI: bu sunucuda agroengine-cycle var. Eski kurulumsa önce: sifirla-liste, sifirla-uygula. Durduruldu."
     exit 1
@@ -205,5 +280,9 @@ case "$ADIM" in
   sifirla-uygula) sifirla_uygula ;;
   kur) kur ;;
   olc) olc ;;
-  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc"; exit 2 ;;
+  veri) veri ;;
+  egit-baslat) egit_baslat ;;
+  egit-durum) egit_durum ;;
+  egit-durdur) egit_durdur ;;
+  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-durum | egit-durdur"; exit 2 ;;
 esac

@@ -17,7 +17,8 @@
 #   sifirla-liste  — eski AgroEngine kalıntısını listeler, silmez
 #   sifirla-uygula — eski AgroEngine'i kaldırır (birimler, /opt|/var/lib|/etc/agroengine, SearXNG)
 #   kur     — 'mza' kullanıcısı, /srv/mza-lab, sanal ortam, CPU PyTorch; eğitim başlatmaz
-#   olc     — sınırlı CPU hız ölçümü (MemoryMax=6500M, Nice=19); eğitim değildir
+#   olc     — CPU hız ölçümü (bütün bellek ve çekirdekler); eğitim değildir
+#   veri / egit-baslat / egit-durum / egit-durdur — MZA deneme ön eğitimi (arka plan systemd birimleri)
 name: MZA lab (eski sunucu)
 on:
   workflow_dispatch:
@@ -27,7 +28,7 @@ on:
         required: true
         default: kontrol
         type: choice
-        options: [kontrol, sifirla-liste, sifirla-uygula, kur, olc]
+        options: [kontrol, sifirla-liste, sifirla-uygula, kur, olc, veri, egit-baslat, egit-durum, egit-durdur]
       onay:
         description: "Yalnız sifirla-uygula: sunucunun hostname'i (kontrol çıktısındaki 'hostname=')"
         required: false
@@ -65,7 +66,7 @@ jobs:
           eksik=""
           for ad in HOST USER_NAME; do [ -n "${!ad}" ] || eksik="$eksik $ad"; done
           if [ -n "$eksik" ]; then echo "::error::Eksik MZA_LAB_* sırları:$eksik"; exit 1; fi
-          case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
+          case "$ADIM" in kontrol|sifirla-liste|sifirla-uygula|kur|olc|veri|egit-baslat|egit-durum|egit-durdur) ;; *) echo "::error::geçersiz adım"; exit 1 ;; esac
           # Boş onay geçerlidir (yalnız sifirla-uygula onay ister). printf satır sonu ekler ki grep boş girdide de satır görsün.
           if [ -n "$ONAY" ] && ! printf '%s\n' "$ONAY" | grep -Eqx '[A-Za-z0-9.-]{1,64}'; then echo "::error::onay yalnız harf, rakam, nokta, tire"; exit 1; fi
           if [ "$ADIM" = sifirla-uygula ] && [ -z "$ONAY" ]; then echo "::error::sifirla-uygula için onay (hostname) gerekli"; exit 1; fi

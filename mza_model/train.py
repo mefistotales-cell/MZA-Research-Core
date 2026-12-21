@@ -22,12 +22,29 @@ import torch.nn.functional as F
 
 # Ampere (3060 Ti) specific flags: force TF32 for matmuls and convs,
 # and explicitly enable the fastest attention backends.
-torch.backends.cuda.matmul.allow_tf32 = True
-torch.backends.cudnn.allow_tf32 = True
-torch.backends.cuda.enable_flash_sdp(True)
-torch.backends.cuda.enable_mem_efficient_sdp(True)
-torch.backends.cuda.enable_math_sdp(False)
-torch.backends.cudnn.benchmark = True
+# MZA: CPU'da (GPU yok) bu CUDA ayarları atlanır; math SDPA CPU'da tek seçenek olabilir.
+CUDA = torch.cuda.is_available()
+if CUDA:
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
+    torch.backends.cuda.enable_flash_sdp(True)
+    torch.backends.cuda.enable_mem_efficient_sdp(True)
+    torch.backends.cuda.enable_math_sdp(False)
+    torch.backends.cudnn.benchmark = True
+
+
+def _pin(t):
+    """Sabitlenmiş bellek yalnız GPU'ya kopyada işe yarar; CPU'da pin_memory hata verir."""
+    return t.pin_memory() if CUDA else t
+
+
+def _rss_gb():
+    """CPU'da 'VRAM' yerine sürecin yerleşik belleği (GB)."""
+    try:
+        with open("/proc/self/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e9
+    except OSError:
+        return 0.0
 
 # module level, aliased: a function-local `import torch._dynamo` would shadow
 # `torch` inside that function and break every earlier torch.* reference
@@ -171,12 +188,12 @@ class WindowSource:
         self.n, self.bs = len(self.ids), block
         assert self.n > block + 2, f"{ids_path} too small"
         self._offs = np.arange(block, dtype=np.int64)
-        self._hx = torch.empty((batch, block), dtype=torch.long).pin_memory()
-        self._hy = torch.empty_like(self._hx).pin_memory()
+        self._hx = _pin(torch.empty((batch, block), dtype=torch.long))
+        self._hy = _pin(torch.empty_like(self._hx))
         self._dx = torch.empty((batch, block), dtype=torch.long, device=device)
         self._dy = torch.empty_like(self._dx)
         if self.mask is not None:
-            self._hm = torch.empty_like(self._hx).pin_memory()
+            self._hm = _pin(torch.empty_like(self._hx))
             self._dm = torch.empty_like(self._dx)
 
     def get_batch(self):
@@ -422,7 +439,8 @@ def main():
         torch.cuda.empty_cache()
 
     tok = Tokenizer(f"{args.data_dir}/tok.model")
-    vtotal = torch.cuda.get_device_properties(0).total_memory / 1e9 if device.type == "cuda" else 1.0
+    vtotal = (torch.cuda.get_device_properties(0).total_memory / 1e9 if device.type == "cuda"
+              else os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9)
     tag = f"b{args.batch_size}×{args.accum_steps} · ckpt:{args.checkpoint} · compile:{not args.no_compile}"
     dash = Dashboard(cfg, params, max_steps * tps_step, tag, enabled=sys.stdout.isatty())
     step = start
@@ -512,11 +530,15 @@ def main():
                 nwin = 0
                 dash.hist.append(shown)
                 if now - last_v >= 5.0:
-                    free_b, total_b = torch.cuda.mem_get_info()
-                    vgb = (total_b - free_b) / 1e9   # driver-level, matches nvidia-smi
-                    vlive = torch.cuda.memory_allocated() / 1e9
-                    vresv = torch.cuda.memory_reserved() / 1e9
-                    vpeak = torch.cuda.max_memory_allocated() / 1e9
+                    if device.type == "cuda":
+                        free_b, total_b = torch.cuda.mem_get_info()
+                        vgb = (total_b - free_b) / 1e9   # driver-level, matches nvidia-smi
+                        vlive = torch.cuda.memory_allocated() / 1e9
+                        vresv = torch.cuda.memory_reserved() / 1e9
+                        vpeak = torch.cuda.max_memory_allocated() / 1e9
+                    else:  # MZA: CPU'da süreç belleği
+                        vgb = vlive = vresv = _rss_gb()
+                        vpeak = max(vpeak, vgb)
                     last_v = now
                 if step % args.eval_every == 0 or step == max_steps:
                     val = evaluate()
