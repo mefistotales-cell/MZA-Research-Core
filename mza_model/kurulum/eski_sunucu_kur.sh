@@ -174,6 +174,8 @@ arka_plan() {  # arka_plan <birim> <günlük> <komut...>
 veri() {
   [ -x "$LAB/venv/bin/python" ] || { echo "Önce: kur"; exit 1; }
   if birim_calisiyor "$VERI_BIRIM"; then echo "$VERI_BIRIM zaten çalışıyor"; exit 0; fi
+  # Eğitim veriyi memmap ile okur; çalışırken train_ids.bin değişirse eğitim bozulur.
+  if birim_calisiyor "$EGITIM_BIRIM"; then echo "eğitim çalışıyor; veri yeniden hazırlanamaz (önce bitsin ya da egit-durdur)"; exit 1; fi
   # Her klasör ayrı verilir: install -d ara klasörleri root'a ait bırakır (21.12.2026: veri/agroengine
   # root'a ait kaldı, mza kullanıcısı arşivi yazamadı → curl 23).
   install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri" "$LAB/veri/derlem" "$LAB/veri/pretrain" \

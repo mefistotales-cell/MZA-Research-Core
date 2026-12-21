@@ -21,6 +21,7 @@ import random
 import re
 import time
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 BASE = "https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/main/data/tur_Latn"
@@ -30,6 +31,7 @@ TEST_FILE = "test/000_00000.parquet"
 
 HERE = Path(__file__).resolve().parent
 TERIM_DOSYASI = HERE / "tarim_terimleri.txt"
+SPAM_DOSYASI = HERE / "spam_terimleri.txt"
 
 # Bozuk kodlama (UTF-8'in Latin-1 diye okunması) izleri.
 MOJIBAKE = re.compile(r"Ã[\x80-\xbf§¶¼ü]|Ä±|Ä°|Å[Ÿž]|Ä[Ÿž]|â€")
@@ -50,6 +52,29 @@ def terimleri_yukle(path=TERIM_DOSYASI):
         zayif = satir.startswith("~")
         terimler[tr_lower(satir.lstrip("~").strip())] = not zayif
     return terimler
+
+
+def spam_yukle(path=SPAM_DOSYASI):
+    """(güçlü, zayıf) terim kümeleri; "!" ile başlayan güçlüdür."""
+    guclu, zayif = set(), set()
+    if Path(path).exists():
+        for satir in Path(path).read_text(encoding="utf-8").splitlines():
+            satir = satir.strip()
+            if satir and not satir.startswith("#"):
+                (guclu if satir.startswith("!") else zayif).add(tr_lower(satir.lstrip("!").strip()))
+    return guclu, zayif
+
+
+def spam_mi(text, desen, guclu, zayif, zayif_esik=3):
+    """Belgenin TAMAMINDA arar (enjekte spam çoğu zaman sayfa sonundadır). Eşleşen terimleri döner."""
+    if desen is None:
+        return set()
+    bulunan = {m.group(1) for m in desen.finditer(tr_lower(text))}
+    g = bulunan & guclu
+    if g:
+        return g
+    z = bulunan & zayif
+    return z if len(z) >= zayif_esik else set()
 
 
 def terim_deseni(terimler):
@@ -135,6 +160,9 @@ def main():
     rnd = random.Random(args.tohum)
     terimler = terimleri_yukle()
     desen = terim_deseni(terimler)
+    spam_guclu, spam_zayif = spam_yukle()
+    spam_desen = terim_deseni(spam_guclu | spam_zayif) if (spam_guclu or spam_zayif) else None
+    spam_neden = Counter()
 
     rg_sayilari = {}
     for name in TRAIN_FILES:
@@ -146,7 +174,7 @@ def main():
     secim = sorted(set(secim))
 
     goruldu = set()
-    sayim = {"okunan": 0, "kisa": 0, "bozuk_kodlama": 0, "tekrar": 0, "genel": 0, "tarim": 0}
+    sayim = {"okunan": 0, "kisa": 0, "bozuk_kodlama": 0, "spam": 0, "tekrar": 0, "genel": 0, "tarim": 0}
     t0 = time.time()
     with open(out / "genel.txt", "w", encoding="utf-8") as fg, \
          open(out / "tarim.txt", "w", encoding="utf-8") as ft:
@@ -163,6 +191,11 @@ def main():
                     continue
                 if len(text) < args.min_chars:
                     sayim["kisa"] += 1
+                    continue
+                spam = spam_mi(text, spam_desen, spam_guclu, spam_zayif)
+                if spam:
+                    sayim["spam"] += 1
+                    spam_neden.update(spam)
                     continue
                 h = hashlib.sha256(text.encode("utf-8")).digest()
                 if h in goruldu:
@@ -193,7 +226,7 @@ def main():
             metinler, _ = satir_grubu_oku(fs, f"{BASE}/{TEST_FILE}", rg)
             for text in metinler:
                 text = temizle(text)
-                if not text or len(text) < args.min_chars:
+                if not text or len(text) < args.min_chars or spam_mi(text, spam_desen, spam_guclu, spam_zayif):
                     continue
                 if hashlib.sha256(text.encode("utf-8")).digest() in goruldu:
                     test["egitimle_ortak"] += 1
@@ -215,6 +248,8 @@ def main():
         "sayim": sayim,
         "test": test,
         "terim_sayisi": len(terimler),
+        "spam_terim": {"guclu": len(spam_guclu), "zayif": len(spam_zayif)},
+        "spam_nedenleri": dict(spam_neden.most_common(40)),
         "guclu_terim_sayisi": sum(terimler.values()),
         "sure_sn": round(time.time() - t0, 1),
         "boyut_bayt": {p.name: p.stat().st_size for p in sorted(out.glob("*.txt"))},

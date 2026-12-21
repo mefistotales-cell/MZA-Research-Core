@@ -1,0 +1,85 @@
+# MZA derlem süzgeci: bahis, kumar, yetişkin içerik ve SEO spam'i (FineWeb-2 tur_Latn).
+# Gerekçe (21.12.2026): baby denemesinin 400. adımında model "canlı bahis ... para yatırma"
+# metni üretti; FineWeb-2 Türkçe bölümünde yasa dışı bahis spam'i var.
+# Eşleşme sözcük başındandır ve ekleri kapsar (casino → casinoda, casinoların).
+# "!" ile başlayan terim GÜÇLÜdür: tek eşleşme belgeyi eler.
+# Diğerleri ZAYIFtır: belgede en az 3 FARKLI zayıf terim (ya da 1 güçlü) varsa belge elenir.
+# Bilerek zayıf tutulanlar: bahis ("bahis konusu" = söz konusu), slot, bonus, kumar, iddaa,
+# jackpot, rulet (haber ve gündelik dilde meşru kullanımları var).
+
+# bahis ve kumar (güçlü)
+!casino
+!kumarhane siteleri
+!canlı bahis
+!kaçak bahis
+!bahis sitesi
+!bahis siteleri
+!bahis şirketi
+!yasal bahis
+!deneme bonusu
+!çevrimsiz bonus
+!freespin
+!free spin
+!slot oyun
+!slot siteleri
+!canlı casino
+!poker siteleri
+!sweet bonanza
+!gates of olympus
+!aviator oyunu
+!betist
+!bets10
+!betboo
+!youwin
+!mobilbahis
+!süperbahis
+!jojobet
+!casibom
+!matbet
+!grandpashabet
+!marsbahis
+!holiganbet
+!vaycasino
+!onwin
+!sahabet
+!tipobet
+giriş adresi
+güncel giriş
+yeni giriş adresi
+
+# yetişkin içerik ve kişisel hizmet ilanı (güçlü)
+!escort
+!eskort
+!porno
+!sex video
+!seks video
+xxx
+!sohbet hattı
+
+# SEO / bağlantı spam'i ve sahte ilaç (güçlü)
+!hacklink
+!backlink satın
+!takipçi satın
+!beğeni satın
+!viagra
+!cialis
+
+# zayıf (en az 3 farklısı)
+bahis
+iddaa
+kumar
+slot
+bonus
+jackpot
+rulet
+poker
+blackjack
+oran
+kupon
+para yatırma
+para çekme
+çekim talebi
+üyelik
+lisanslı site
+mobil uygulama
+canlı destek
