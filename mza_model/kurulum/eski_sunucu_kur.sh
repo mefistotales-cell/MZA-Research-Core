@@ -232,11 +232,13 @@ egit_durum() {
 }
 
 ornek() {  # eğitim sürerken checkpoint değerlendirmesi: tek çekirdek, en düşük öncelik, ayrı bellek sınırı
+  # Araç, iş akışının bu çalıştırmada gönderdiği koddan ($KOK) çalışır; eğitimin kullandığı $LAB kopyası
+  # eğitim sürerken değiştirilmez.
   local preset="${MZA_PRESET:-baby}" ck
   ck="$LAB/checkpoints/$preset/best.pt"; [ -f "$ck" ] || ck="$LAB/checkpoints/$preset/last.pt"
   [ -f "$ck" ] || { echo "checkpoint yok: $LAB/checkpoints/$preset"; exit 1; }
   systemd-run --quiet --wait --collect --pipe --uid="$KULLANICI" --gid="$KULLANICI" \
-    --working-directory="$LAB/mza_model" -p MemoryMax=1200M -p Nice=19 -p CPUWeight=10 -p IOWeight=10 \
+    --working-directory="$KOK/mza_model" -p MemoryMax=1200M -p Nice=19 -p CPUWeight=10 -p IOWeight=10 \
     --setenv=OMP_NUM_THREADS=1 "$LAB/venv/bin/python" tools/ornek_uret.py --ckpt "$ck" \
     --data-dir "$LAB/veri/pretrain" --threads 1 --json "$LAB/ciktilar/ornek-$preset-$(date -u +%Y%m%dT%H%M%SZ).json" \
     || echo "örnek üretimi başarısız (bellek sınırı olabilir); eğitim etkilenmez"
