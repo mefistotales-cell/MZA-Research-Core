@@ -33,6 +33,11 @@ on:
         required: false
         default: ""
         type: string
+      eski_agroengine:
+        description: "Yalnız sifirla-uygula: sunucu ESKİ AgroEngine kurulumudur (çalışan döngü/yakın yazım işaretlerini aşar; 12 GB+ bellek hiçbir zaman aşılmaz)"
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -50,6 +55,7 @@ jobs:
       FINGERPRINT: ${{ secrets.MZA_LAB_HOST_FINGERPRINT || 'SHA256:8C9fvQY2odrqZksnAfAByoXyp/jZKvCCcrIFI93M0q8' }}
       ADIM: ${{ inputs.adim }}
       ONAY: ${{ inputs.onay }}
+      ESKI: ${{ inputs.eski_agroengine && 'evet' || 'hayir' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -125,7 +131,7 @@ jobs:
           tar -czf - mza_model | $SSH "rm -rf '$uzak' && mkdir -p '$uzak' && tar -xzf - -C '$uzak'"
           if [ "$USER_NAME" = root ]; then SUDO=""; else SUDO="sudo -n"; fi
           set +e
-          $SSH "cd '$uzak' && $SUDO env MZA_SIFIRLA_ONAY='$ONAY' bash mza_model/kurulum/eski_sunucu_kur.sh '$ADIM'"
+          $SSH "cd '$uzak' && $SUDO env MZA_SIFIRLA_ONAY='$ONAY' MZA_ESKI_AGROENGINE='$ESKI' bash mza_model/kurulum/eski_sunucu_kur.sh '$ADIM'"
           kod=$?
           $SSH "rm -rf '$uzak'"
           exit $kod

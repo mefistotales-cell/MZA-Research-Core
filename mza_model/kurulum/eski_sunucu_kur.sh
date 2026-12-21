@@ -105,9 +105,16 @@ sifirla_uygula() {
   [ "$(id -u)" = 0 ] || { echo "sifirla-uygula root ister (sudo)"; exit 1; }
   isaretler="$(uretim_isaretleri)"
   if [ -n "$isaretler" ]; then
-    echo "DURDURULDU: bu sunucu üretim gibi görünüyor; hiçbir şey silinmedi."
+    # Bellek işareti hiçbir onayla aşılamaz (üretim 24 GB). Diğer işaretler (etkin döngü, yakın yazım)
+    # eski bir AgroEngine kurulumunda da görülür; yalnız MZA_ESKI_AGROENGINE=evet onayıyla aşılır
+    # (editör kararı, 21.12.2026: eski sunucu 313531-87824, verisi aktarılmış).
+    if echo "$isaretler" | grep -q '^bellek ' || [ "${MZA_ESKI_AGROENGINE:-}" != evet ]; then
+      echo "DURDURULDU: bu sunucu üretim gibi görünüyor; hiçbir şey silinmedi."
+      echo "$isaretler" | sed 's/^/  - /'
+      exit 3
+    fi
+    echo "UYARI: üretim işaretleri eski AgroEngine onayıyla (MZA_ESKI_AGROENGINE=evet) aşıldı:"
     echo "$isaretler" | sed 's/^/  - /'
-    exit 3
   fi
   if [ -z "${MZA_SIFIRLA_ONAY:-}" ] || [ "${MZA_SIFIRLA_ONAY}" != "$(hostname)" ]; then
     echo "DURDURULDU: onay olarak bu sunucunun adı (hostname) verilmeli. Beklenen: $(hostname). Hiçbir şey silinmedi."
