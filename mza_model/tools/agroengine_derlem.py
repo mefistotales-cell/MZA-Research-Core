@@ -3,7 +3,9 @@
 Girdi:
   --arsiv           AgroEngine `data` dalındaki archive/research.duckdb kopyası (salt okunur açılır)
   --agroengine-kok  AgroEngine deposunun kopyası (docs/, MODULES.md, config/agrovoc_concepts.json)
-Çıktı: <out>/agroengine.txt (satır başına bir belge) ve <out>/agroengine_manifest.json.
+Çıktı: <out>/agroengine.txt (Türkçe analiz, karşılaştırma, fizibilite, belge), <out>/agroengine_seri.txt
+(sayı serileri: son SERI_DONEM dönem + Türkçe eğilim cümlesi), satır başına bir belge; ve
+<out>/agroengine_manifest.json.
 
 Lisans kapısı (AGENTS.md madde 11; ticari olmayan eğitim amaçlı kullanım, madde 9):
   - AgroEngine'in kendi analiz kayıtları (eksik, karşılaştırma, öneri sonucu, fizibilite, editör düzeltmesi)
@@ -30,7 +32,7 @@ ACIK_VERI_KAYNAK = {"Eurostat": "CC BY 4.0", "USDA PSD": "ABD kamu malı",
 MALIYET_KURUM = {"USDA ERS": "ABD kamu malı"}
 HAYVANCILIK_LISANS = {"CC BY 4.0"}
 BELGE_SINIRI = 4000  # karakter; Lyra ve tokenizer derlemiyle aynı
-SERI_SINIRI = 40     # bir belgede en çok bu kadar dönem
+SERI_DONEM = 5       # seri başına yalnız son N dönem (21.12.2026: uzun seriler rakam tokenlerine boğuyordu)
 
 
 def agrovoc_tr(kok):
@@ -85,21 +87,30 @@ def parcala(metin, sinir=BELGE_SINIRI):
         yield metin
 
 
+SERI_GRUPLARI = ("acik_veri", "hayvancilik", "gosterge", "maliyet")
+
+
 class Derlem:
+    """İki dosya: agroengine.txt (Türkçe analiz, karşılaştırma, fizibilite, belge) ve agroengine_seri.txt
+    (sayı serileri). veri_hazirla.py anlatımı daha çok, seriyi daha az tekrarlar."""
+
     def __init__(self, path):
         self.f = path.open("w", encoding="utf-8")
+        self.f_seri = path.with_name(path.stem + "_seri.txt").open("w", encoding="utf-8")
         self.sayim = Counter()
         self.lisans = defaultdict(Counter)
 
     def yaz(self, grup, lisans, metin):
+        hedef = self.f_seri if grup.startswith(SERI_GRUPLARI) else self.f
         for parca in parcala(metin):
             if len(parca) >= 80:
-                self.f.write(parca + "\n")
+                hedef.write(parca + "\n")
                 self.sayim[grup] += 1
                 self.lisans[grup][lisans] += 1
 
     def kapat(self):
         self.f.close()
+        self.f_seri.close()
 
 
 def bilgi_kayitlari(db, d, esle):
@@ -154,11 +165,39 @@ def karsilastirmalar(db, d, esle):
         d.yaz("karsilastirma", "AgroEngine analizi", " ".join(s))
 
 
+def _float(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def egilim_cumlesi(noktalar):
+    """Pencerenin ilk ve son dönemini Türkçe cümleyle karşılaştırır; sayı olmayan değerde boş döner."""
+    (p0, v0), (p1, v1) = noktalar[0], noktalar[-1]
+    a, b = _float(v0), _float(v1)
+    if a is None or b is None or p0 == p1:
+        return ""
+    if a == 0:
+        yon = "arttı" if b > 0 else ("azaldı" if b < 0 else "değişmedi")
+        return f" {p0}–{p1} arasında değer {yon}."
+    oran = (b - a) / abs(a) * 100
+    if abs(oran) < 1:
+        return f" {p0}–{p1} arasında değer yatay seyretti."
+    yon = "arttı" if oran > 0 else "azaldı"
+    return f" {p0}–{p1} arasında değer yaklaşık %{sayi(round(abs(oran)))} {yon}."
+
+
 def seri_yaz(d, grup, lisans, baslik, noktalar):
-    noktalar = sorted(noktalar)
-    for i in range(0, len(noktalar), SERI_SINIRI):
-        dilim = noktalar[i:i + SERI_SINIRI]
-        d.yaz(grup, lisans, baslik + " " + "; ".join(f"{p}: {v}" for p, v in dilim) + ".")
+    """Yalnız son SERI_DONEM dönem yazılır, ardından Türkçe eğilim cümlesi gelir. Sayılar ağırlıkta bilgi
+    sayılmaz (cevaplardaki sayılar RAG'den gelir); amaç seri anlatımı ve kaynak gösterme alışkanlığıdır."""
+    noktalar = sorted(noktalar)[-SERI_DONEM:]
+    if not noktalar:
+        return
+    liste = "; ".join(f"{p}: {sayi(v)}" for p, v in noktalar)
+    son_p, son_v = noktalar[-1]
+    d.yaz(grup, lisans, f"{baslik} Son dönemler: {liste}.{egilim_cumlesi(noktalar)} "
+                        f"En son değer {son_p} dönemine ait: {sayi(son_v)}.")
 
 
 def acik_veri(db, d, esle):
@@ -167,7 +206,7 @@ def acik_veri(db, d, esle):
             "SELECT source, dataset, subject, region, measure, unit, citation, period, value "
             "FROM open_data_records WHERE source IN ({})".format(",".join("?" * len(ACIK_VERI_KAYNAK))),
             sorted(ACIK_VERI_KAYNAK)).fetchall():
-        seriler[(kaynak, veri_seti, konu, bolge, olcu, birim, atif)].append((donem, sayi(deger)))
+        seriler[(kaynak, veri_seti, konu, bolge, olcu, birim, atif)].append((donem, deger))
     for (kaynak, veri_seti, konu, bolge, olcu, birim, atif), n in seriler.items():
         baslik = (f"{bolge or ''} {cevir(konu, esle)} — {olcu} ({birim or 'birim yok'}). "
                   f"Kaynak: {atif or kaynak} [{ACIK_VERI_KAYNAK[kaynak]}].")
@@ -180,7 +219,7 @@ def hayvancilik(db, d, esle):
             "SELECT ulke, il, tur, kalem, gosterge, birim, lisans, kaynak_url, donem, deger "
             "FROM livestock_records WHERE lisans IN ({})".format(",".join("?" * len(HAYVANCILIK_LISANS))),
             sorted(HAYVANCILIK_LISANS)).fetchall():
-        seriler[(ulke, il, tur, kalem, gosterge, birim, lisans, alan_adi(url))].append((donem, sayi(deger)))
+        seriler[(ulke, il, tur, kalem, gosterge, birim, lisans, alan_adi(url))].append((donem, deger))
     for (ulke, il, tur, kalem, gosterge, birim, lisans, kaynak), n in seriler.items():
         yer = f"{ulke}{' / ' + il if il else ''}"
         baslik = (f"Hayvancılık ({tur.replace('_', ' ') if tur else 'tür yok'}): {yer}, {cevir(kalem, esle)}, "
@@ -200,7 +239,7 @@ def gostergeler(db, d, esle):
         if "fao.org" not in kaynak:  # yalnız FAOSTAT (CC BY 4.0)
             continue
         konu = cevir(p.get("subject") or p.get("item") or "", esle)
-        seriler[(metrik, bolge, konu, p.get("unit") or "")].append((donem, sayi(p.get("value"))))
+        seriler[(metrik, bolge, konu, p.get("unit") or "")].append((donem, p.get("value")))
     for (metrik, bolge, konu, birim), n in seriler.items():
         baslik = (f"Gösterge {(metrik or '').replace('_', ' ')}: {bolge}{', ' + konu if konu else ''}"
                   f"{' (' + birim + ')' if birim else ''}. Kaynak: FAOSTAT [CC BY 4.0].")
@@ -213,7 +252,7 @@ def maliyetler(db, d, esle):
             "SELECT institution, region, product, label, period, value, unit, method FROM cost_observations "
             "WHERE institution IN ({})".format(",".join("?" * len(MALIYET_KURUM))),
             sorted(MALIYET_KURUM)).fetchall():
-        seriler[(kurum, bolge, cevir(urun, esle), etiket, birim, yontem)].append((donem, sayi(deger)))
+        seriler[(kurum, bolge, cevir(urun, esle), etiket, birim, yontem)].append((donem, deger))
     for (kurum, bolge, urun, etiket, birim, yontem), n in seriler.items():
         baslik = (f"Üretim maliyeti: {bolge}, {urun} — {etiket} ({birim}). Yöntem: {yontem}. "
                   f"Kaynak: {kurum} [{MALIYET_KURUM[kurum]}].")
@@ -249,11 +288,14 @@ def belgeler(kok, d):
 
 
 def main():
+    global SERI_DONEM
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--arsiv", required=True)
     ap.add_argument("--agroengine-kok", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--seri-donem", type=int, default=SERI_DONEM, help="seri başına son kaç dönem yazılır")
     args = ap.parse_args()
+    SERI_DONEM = max(1, args.seri_donem)
     import duckdb
 
     out = Path(args.out)
@@ -277,7 +319,8 @@ def main():
         "belge_sayisi": dict(d.sayim),
         "lisans": {g: dict(c) for g, c in d.lisans.items()},
         "agrovoc_esleme": len(esle),
-        "bayt": (out / "agroengine.txt").stat().st_size,
+        "seri_donem": SERI_DONEM,
+        "bayt": {ad: (out / ad).stat().st_size for ad in ("agroengine.txt", "agroengine_seri.txt")},
         "sure_sn": round(time.time() - t0, 1),
         "alinmayanlar": "haber kaynaklı gelişmeler, makale özetleri, ticaret borsaları, MGM, TEPGE, DergiPark, "
                         "lisansı 'doğrulanamadı' hayvancılık kayıtları, işletim kayıtları (source_reliability)",

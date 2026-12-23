@@ -68,7 +68,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--token-butcesi", type=float, default=20e6)
     ap.add_argument("--val-her", type=int, default=200)
-    ap.add_argument("--agroengine-tekrar", type=int, default=2, help="AgroEngine derlemi kaç kez girer")
+    ap.add_argument("--agroengine-tekrar", type=int, default=3,
+                    help="AgroEngine Türkçe anlatım derlemi (agroengine.txt) kaç kez girer")
+    ap.add_argument("--seri-tekrar", type=int, default=1, help="AgroEngine sayı serileri kaç kez girer")
     ap.add_argument("--tohum", type=int, default=20261221)
     args = ap.parse_args()
 
@@ -78,9 +80,9 @@ def main():
     tok = Tokenizer(out / "tok.model")
     bos, eos = SPECIAL_TOKENS["<bos>"], SPECIAL_TOKENS["<eos>"]
     d = Path(args.derlem)
-    tekrar = {"agroengine": args.agroengine_tekrar, "tarim": 1, "genel": 1}
-    dosyalar = [(ad, d / f"{ad}.txt", tekrar[ad]) for ad in ("agroengine", "tarim", "genel")
-                if (d / f"{ad}.txt").exists()]
+    tekrar = {"agroengine": args.agroengine_tekrar, "agroengine_seri": args.seri_tekrar, "tarim": 1, "genel": 1}
+    dosyalar = [(ad, d / f"{ad}.txt", tekrar[ad]) for ad in ("agroengine", "agroengine_seri", "tarim", "genel")
+                if (d / f"{ad}.txt").exists() and tekrar[ad] > 0]
     if not dosyalar:
         raise SystemExit(f"{d} içinde agroengine.txt / tarim.txt / genel.txt yok")
 
