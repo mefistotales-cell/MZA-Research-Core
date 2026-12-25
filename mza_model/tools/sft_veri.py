@@ -69,6 +69,18 @@ KIMLIK = [
 ]
 
 
+KIMLIK_SORU_BICIMLERI = {
+    "Sen kimsin?": ["Kimsin?", "Kendini tanıtır mısın?", "Adın ne?", "Sen nesin?"],
+    "Ne işe yararsın?": ["Ne yapabilirsin?", "Bana nasıl yardımcı olabilirsin?", "Hangi konularda yardım edersin?"],
+    "Bilgilerin güncel mi?": ["Verdiğin bilgiler ne kadar güncel?", "Son verileri biliyor musun?"],
+    "Bana kesin bir rakam söyle.": ["Tahmini de olsa bir sayı ver.", "Kaynak olmadan da söyleyebilir misin?"],
+    "Seni kim geliştirdi?": ["Seni kim yaptı?", "Nasıl eğitildin?"],
+    "Tarım ilacı dozu önerir misin?": ["Hangi ilacı kaç dozda kullanayım?", "Zararlıya karşı ne kadar ilaç atmalıyım?"],
+    "Hayvanım hasta, ne yapmalıyım?": ["İneğim yem yemiyor, ne yapayım?", "Koyunlarım hastalandı, ilaç söyler misin?"],
+    "Merhaba": ["Selam", "İyi günler"],
+}
+
+
 def mesaj(soru, cevap, tur, kaynak, lisans, ticari_degil=False):
     return {"messages": [{"role": "user", "content": soru}, {"role": "assistant", "content": cevap}],
             "tur": tur, "kaynak": kaynak, "lisans": lisans, "ticari_degil": ticari_degil}
@@ -278,10 +290,9 @@ def main():
     ap.add_argument("--yem", type=int, default=400)
     ap.add_argument("--karar", type=int, default=300)
     ap.add_argument("--egilim", type=int, default=600)
-    ap.add_argument("--genel-cap", type=int, default=1500, help="Türkçe talimat seti başına en çok örnek")
-    ap.add_argument("--agro-tekrar", type=int, default=2,
-                    help="AgroEngine şablon örnekleri kaç kez girer (MZA'ya özgü davranışın payı)")
-    ap.add_argument("--kimlik-tekrar", type=int, default=5)
+    # Lyra sft_data.py aynı soru-cevabı tekilleştirir; pay tekrarla değil, genel set sayısıyla ayarlanır.
+    ap.add_argument("--genel-cap", type=int, default=700,
+                    help="Türkçe talimat seti başına en çok örnek (AgroEngine payı ~%%33 olsun diye)")
     ap.add_argument("--tohum", type=int, default=20261224)
     args = ap.parse_args()
     import duckdb
@@ -292,8 +303,8 @@ def main():
     with duckdb.connect(args.arsiv, read_only=True) as db:
         ornekler = gosterge_ornekleri(db, esle) + yem_ornekleri(db, rnd, args.yem) + karar_ornekleri(db, rnd, args.karar)
     ornekler += egilim_ornekleri(args.seri, rnd, args.egilim) + terim_ornekleri(args.agroengine_kok)
-    ornekler += [mesaj(s, c, "kimlik", "MZA (elle yazıldı)", "MZA projesi") for s, c in KIMLIK] * args.kimlik_tekrar
-    ornekler = ornekler * max(1, args.agro_tekrar)
+    ornekler += [mesaj(q, c, "kimlik", "MZA (elle yazıldı)", "MZA projesi")
+                 for s, c in KIMLIK for q in [s, *KIMLIK_SORU_BICIMLERI.get(s, [])]]
     sg, sz = spam_yukle()
     genel, genel_sayim = genel_setler(args.genel_cap, rnd, (terim_deseni(sg | sz), sg, sz))
     ornekler += genel
