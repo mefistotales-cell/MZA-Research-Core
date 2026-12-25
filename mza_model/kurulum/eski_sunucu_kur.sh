@@ -27,6 +27,8 @@
 #   egit-baslat: deneme ön eğitimi, 20M token; MZA_PRESET=baby (öntanım) | small
 #                (arka planda, mza-egitim; --resume ile sürer)
 #   egit-devam:  small'ı yeni veri karışımıyla 20M token daha sürdürür (checkpoints/small-v2; kaynak korunur)
+#   sft-veri:    SFT verisi (AgroEngine şablonları + Türkçe talimat setleri) → sft-bin (düşük öncelik, 900 MB)
+#   sft-egit:    ince ayar; temel small-v2 varsa o, yoksa small; ön eğitim sürerken başlamaz
 #   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
 #   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
 #   ornek:       son checkpoint'te doğrulama kaybı ve örnek Türkçe metin (eğitimi durdurmaz; 1 çekirdek, 1,2 GB)
@@ -243,15 +245,60 @@ torch.save(ck, sys.argv[2]); print("devam başlangıcı: adım", ck["step"])' "$
     --sample-prompt "Buğdayda azotlu gübreleme"
 }
 
+# --- MZA ince ayar (SFT) ----------------------------------------------------------------------------
+SFT_VERI_BIRIM=mza-sft-veri
+INGILIZCE_SFT="tulu3 dailydialog sciq openorca python18k"  # Lyra'nın İngilizce kaynakları: MZA'da kapalı
+
+sft_veri() {
+  # AgroEngine şablonları + Türkçe talimat setleri → $LAB/veri/sft/mza_sft.jsonl → Lyra sft_data.py → sft-bin.
+  # Ön eğitim sürerken de çalışabilir: ayrı klasörlere yazar, en düşük öncelik, 900 MB bellek sınırı.
+  [ -f "$LAB/veri/agroengine/research.duckdb" ] || { echo "Önce: veri (AgroEngine arşivi yok)"; exit 1; }
+  [ -f "$LAB/veri/pretrain/tok.model" ] || { echo "Önce: veri (tok.model yok)"; exit 1; }
+  if birim_calisiyor "$SFT_VERI_BIRIM"; then echo "$SFT_VERI_BIRIM zaten çalışıyor"; exit 0; fi
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/veri/sft" "$LAB/veri/sft-bin" "$LAB/ciktilar"
+  # Kod kopyasına yalnız SFT'nin dosyaları eklenir/güncellenir; çalışan ön eğitimin kullandığı train.py,
+  # model.py ve data.py'ye dokunulmaz (kur adımı eğitim sürerken kopyayı hiç değiştirmez).
+  cp -a "$KOK/mza_model/tools/." "$LAB/mza_model/tools/"
+  cp -a "$KOK/mza_model/tokenizer/." "$LAB/mza_model/tokenizer/"
+  cp -a "$KOK/mza_model/instruct.py" "$KOK/mza_model/sft_data.py" "$LAB/mza_model/"
+  chown -R "$KULLANICI:$KULLANICI" "$LAB/mza_model"
+  systemctl reset-failed "$SFT_VERI_BIRIM" 2>/dev/null || true
+  systemd-run --unit="$SFT_VERI_BIRIM" --collect --uid="$KULLANICI" --gid="$KULLANICI" \
+    --working-directory="$LAB/mza_model" -p MemoryMax=900M -p Nice=19 -p CPUWeight=10 -p IOWeight=10 \
+    -p StandardOutput="append:$LAB/ciktilar/sft-veri.log" -p StandardError="append:$LAB/ciktilar/sft-veri.log" \
+    --setenv=PYTHONUNBUFFERED=1 --setenv=OMP_NUM_THREADS=1 /bin/bash -c \
+    "set -euo pipefail; '$LAB/venv/bin/python' tools/sft_veri.py --arsiv '$LAB/veri/agroengine/research.duckdb' \
+       --agroengine-kok '$LAB/veri/agroengine/kod' --seri '$LAB/veri/derlem/agroengine_seri.txt' --out '$LAB/veri/sft'; \
+     '$LAB/venv/bin/python' sft_data.py --out '$LAB/veri/sft-bin' --pretrain-dir '$LAB/veri/pretrain' \
+       --lyra '$LAB/veri/sft/mza_sft.jsonl' --block-size 1024 --disable $INGILIZCE_SFT --weight lyra=1; \
+     echo SFT_VERI_TAMAM"
+  echo "başlatıldı: $SFT_VERI_BIRIM (günlük: $LAB/ciktilar/sft-veri.log)"
+}
+
+sft_egit() {
+  # small-v2 (devam eğitimi) varsa onu, yoksa small'ı temel alır; 3 dönem, lr 5e-5 (Lyra öntanımı).
+  [ -f "$LAB/veri/sft-bin/meta.json" ] || { echo "Önce: sft-veri (sft-bin yok)"; exit 1; }
+  if birim_calisiyor "$EGITIM_BIRIM"; then echo "ön eğitim çalışıyor; SFT bellek yetmez (önce bitsin)"; exit 1; fi
+  if birim_calisiyor "$SFT_VERI_BIRIM"; then echo "SFT verisi hazırlanıyor; bitmesini bekleyin"; exit 1; fi
+  local taban
+  for taban in small-v2 small; do [ -f "$LAB/checkpoints/$taban/best.pt" ] && break; done
+  [ -f "$LAB/checkpoints/$taban/best.pt" ] || { echo "temel checkpoint yok"; exit 1; }
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/checkpoints/$taban-sft"
+  echo "temel: $LAB/checkpoints/$taban/best.pt"
+  arka_plan "$EGITIM_BIRIM" "$LAB/ciktilar/egitim-$taban-sft.log" "$LAB/venv/bin/python" instruct.py \
+    --data-dir "$LAB/veri/sft-bin" --base "$LAB/checkpoints/$taban/best.pt" --ckpt-dir "$LAB/checkpoints/$taban-sft" \
+    --micro-tokens 1024 --accum-steps 8 --lr 5e-5 --epochs 3 --eval-every 100 --log-every 5 --no-compile --resume
+}
+
 egit_durum() {
-  for b in "$VERI_BIRIM" "$EGITIM_BIRIM"; do
+  for b in "$VERI_BIRIM" "$EGITIM_BIRIM" "$SFT_VERI_BIRIM"; do
     printf '%s: %s\n' "$b" "$(systemctl is-active "$b" 2>/dev/null || true)"
   done
   free -m | head -2; uptime
   if [ -f "$LAB/veri/pretrain/meta.json" ]; then
     say "Veri (meta.json)"; head -c 900 "$LAB/veri/pretrain/meta.json"; echo
   fi
-  for g in veri egitim-baby egitim-small egitim-small-v2; do
+  for g in veri sft-veri egitim-baby egitim-small egitim-small-v2 egitim-small-sft egitim-small-v2-sft; do
     [ -f "$LAB/ciktilar/$g.log" ] && { say "Son satırlar: $g.log"; tail -n 15 "$LAB/ciktilar/$g.log"; }
   done
   say "Checkpoint'ler"; ls -lh "$LAB"/checkpoints/*/ 2>/dev/null || echo "yok"
@@ -348,8 +395,10 @@ case "$ADIM" in
   veri) veri ;;
   egit-baslat) egit_baslat ;;
   egit-devam) egit_devam ;;
+  sft-veri) sft_veri ;;
+  sft-egit) sft_egit ;;
   egit-durum) egit_durum ;;
   egit-durdur) egit_durdur ;;
   ornek) ornek ;;
-  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-devam | egit-durum | egit-durdur | ornek"; exit 2 ;;
+  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-devam | sft-veri | sft-egit | egit-durum | egit-durdur | ornek"; exit 2 ;;
 esac
