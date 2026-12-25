@@ -226,24 +226,28 @@ def genel_setler(cap, rnd, spam):
     fs = fsspec.filesystem("https", client_kwargs={"trust_env": True})
     out, sayim = [], Counter()
     for ad, yollar, lisans, ticari_degil, (s_soru, s_baglam, s_cevap), suzgec in GENEL_SETLER:
-        satirlar = []
+        satirlar, hedef = [], cap * 3  # yeterli aday birikince okuma durur (bellek: 900 MB sınırında çalışır)
+        sutunlar = [c for c in (s_soru, s_baglam, s_cevap, suzgec[0] if suzgec else None) if c]
         for yol in yollar:
+            if len(satirlar) >= hedef:
+                break
             try:
                 with fs.open(yol, block_size=2 ** 22) as f:
-                    tablo = pq.read_table(f)
+                    pf = pq.ParquetFile(f)
+                    kol = set(pf.schema_arrow.names)
+                    if not set(sutunlar) <= kol:
+                        sayim[f"{ad}:sutun_yok"] += 1
+                        print(f"[sft] {ad} sütunları beklenmedik: {sorted(kol)}", file=sys.stderr)
+                        continue
+                    for parti in pf.iter_batches(batch_size=2000, columns=sutunlar):
+                        for r in parti.to_pylist():
+                            if not suzgec or r.get(suzgec[0]) == suzgec[1]:
+                                satirlar.append(r)
+                        if len(satirlar) >= hedef:
+                            break
             except Exception as e:  # noqa: BLE001 — ağ ya da biçim hatası: o set atlanır, sayımda görünür
                 sayim[f"{ad}:hata"] += 1
                 print(f"[sft] {ad} okunamadı: {type(e).__name__}: {e}", file=sys.stderr)
-                continue
-            kol = set(tablo.column_names)
-            if not {s_soru, s_cevap} <= kol:
-                sayim[f"{ad}:sutun_yok"] += 1
-                print(f"[sft] {ad} sütunları beklenmedik: {sorted(kol)}", file=sys.stderr)
-                continue
-            for r in tablo.to_pylist():
-                if suzgec and r.get(suzgec[0]) != suzgec[1]:
-                    continue
-                satirlar.append(r)
         rnd.shuffle(satirlar)
         alinan = 0
         for r in satirlar:

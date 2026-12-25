@@ -301,6 +301,11 @@ egit_durum() {
   for g in veri sft-veri egitim-baby egitim-small egitim-small-v2 egitim-small-sft egitim-small-v2-sft; do
     [ -f "$LAB/ciktilar/$g.log" ] && { say "Son satırlar: $g.log"; tail -n 15 "$LAB/ciktilar/$g.log"; }
   done
+  say "Sistem günlüğü (biten birimler, son satırlar)"
+  for b in "$VERI_BIRIM" "$SFT_VERI_BIRIM"; do
+    journalctl -u "$b" -n 4 --no-pager -o cat 2>/dev/null | sed "s/^/  $b: /" || true
+  done
+  [ -f "$LAB/veri/sft/mza_sft_manifest.json" ] && { say "SFT verisi (manifest)"; head -c 700 "$LAB/veri/sft/mza_sft_manifest.json"; echo; }
   say "Checkpoint'ler"; ls -lh "$LAB"/checkpoints/*/ 2>/dev/null || echo "yok"
   df -h / | tail -1
 }
