@@ -31,11 +31,22 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
 import torch.nn.functional as F
 
-torch.backends.cuda.matmul.allow_tf32 = True
-torch.backends.cudnn.allow_tf32 = True
-torch.backends.cuda.enable_flash_sdp(True)
-torch.backends.cuda.enable_mem_efficient_sdp(True)
-torch.backends.cuda.enable_math_sdp(False)
+# MZA: CPU'da (GPU yok) CUDA ayarları atlanır; pin_memory yalnız GPU'da (train.py ile aynı düzeltme).
+CUDA = torch.cuda.is_available()
+if CUDA:
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
+    torch.backends.cuda.enable_flash_sdp(True)
+    torch.backends.cuda.enable_mem_efficient_sdp(True)
+    torch.backends.cuda.enable_math_sdp(False)
+
+
+def _rss_gb():
+    try:
+        with open("/proc/self/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e9
+    except OSError:
+        return 0.0
 
 from data import Tokenizer, SPECIAL_TOKENS
 from model import GPT, GPTConfig
@@ -54,10 +65,11 @@ SPIN = "⠋⠙⠹⠸⠴⠦⠧⠇⠏"
 BLOCKS = "▁▂▃▄▅▆▇█"
 
 PROBES = [
-    "Hello!",
-    "What is the capital of France?",
-    "Who are you?",
-    "Explain gravity in one sentence.",
+    # MZA: Türkçe örnek sorular (Lyra'da İngilizceydi)
+    "Merhaba",
+    "Sen kimsin?",
+    "Buğdayda azotlu gübreleme ne zaman yapılır?",
+    "Türkiye'de mısır verimi kaç kg/ha?",
 ]
 
 
@@ -193,7 +205,9 @@ class BatchBuilder:
     def _buf(self, b, width):
         key = (b, width)
         if key not in self.cache:
-            h = [torch.zeros((b, width), dtype=torch.long).pin_memory() for _ in range(3)]
+            h = [torch.zeros((b, width), dtype=torch.long) for _ in range(3)]
+            if CUDA:
+                h = [t.pin_memory() for t in h]
             d = [torch.zeros((b, width), dtype=torch.long, device=self.device) for _ in range(3)]
             self.cache[key] = (h, d)
         return self.cache[key]
@@ -361,7 +375,8 @@ def main():
         torch.cuda.empty_cache()
 
     tok = Tokenizer(f"{args.data_dir}/tok.model")
-    vtotal = torch.cuda.get_device_properties(0).total_memory / 1e9 if device.type == "cuda" else 1.0
+    vtotal = (torch.cuda.get_device_properties(0).total_memory / 1e9 if device.type == "cuda"
+              else os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9)
     tag = f"a{args.accum_steps}·{args.checkpoint}·{'cmp' if not args.no_compile else 'eager'}"
     dash = Dashboard(cfg, raw.num_params(), total, tag, enabled=sys.stdout.isatty())
     step = start
@@ -443,10 +458,13 @@ def main():
                     dash.hist.append(shown)
                     now = time.time()
                     if now - last_v >= 5.0:
-                        free_b, total_b = torch.cuda.mem_get_info()
-                        vgb = (total_b - free_b) / 1e9
-                        vlive = torch.cuda.memory_allocated() / 1e9
-                        vresv = torch.cuda.memory_reserved() / 1e9
+                        if device.type == "cuda":
+                            free_b, total_b = torch.cuda.mem_get_info()
+                            vgb = (total_b - free_b) / 1e9
+                            vlive = torch.cuda.memory_allocated() / 1e9
+                            vresv = torch.cuda.memory_reserved() / 1e9
+                        else:  # MZA: CPU'da süreç belleği
+                            vgb = vlive = vresv = _rss_gb()
                         last_v = now
                     if step % args.eval_every == 0 or step == total:
                         val_loss = evaluate()

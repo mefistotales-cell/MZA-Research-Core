@@ -11,6 +11,10 @@ MZA, Lyra'nın Apache-2.0 lisanslı eğitim hattı üzerine kurulan, Türkçe ve
 | `tokenizer/model/` | **MZA tokenizer'ı**: `mza-tok-32k.model` (önerilen), `mza-tok-16k.model`, eğitim ve değerlendirme kayıtları. Rapor: `tokenizer/TOKENIZER_RAPORU.md` |
 | `tools/cpu_olcum.py` | CPU eğitim hızı ölçümü (rastgele veri; eğitim değil) |
 | `kurulum/eski_sunucu_kur.sh` | Laboratuvar sunucusu: `kontrol`, `sifirla-liste`, `sifirla-uygula`, `kur`, `olc` |
+| `tools/agroengine_derlem.py` | AgroEngine hazinesinden ve belgelerinden lisans kapılı Türkçe alan derlemi: `agroengine.txt` (analiz, karşılaştırma, fizibilite, belge) ve `agroengine_seri.txt` (sayı serileri, son 5 dönem + Türkçe eğilim cümlesi) |
+| `tools/veri_hazirla.py` | Derlem → Lyra ikili biçimi; önce alan metni (AgroEngine anlatımı 3 kez, seriler 1 kez, tarım), sonra genel Türkçe |
+| `tools/ornek_uret.py` | Checkpoint'te doğrulama kaybı ve örnek Türkçe metin (eğitimi durdurmadan) |
+| `tokenizer/spam_terimleri.txt` | Bahis, kumar, yetişkin içerik ve SEO spam süzgeci (FineWeb genelinin ~%6,5'ini eler) |
 | `requirements.txt` | Eğitim hattı bağımlılıkları (API'den ayrı) |
 
 ## Ölçülen değerler
