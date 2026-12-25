@@ -26,6 +26,7 @@
 #                → $LAB/veri/pretrain (arka planda, mza-veri); AgroEngine derlemi 2 kez, önce alan metni
 #   egit-baslat: deneme ön eğitimi, 20M token; MZA_PRESET=baby (öntanım) | small
 #                (arka planda, mza-egitim; --resume ile sürer)
+#   egit-devam:  small'ı yeni veri karışımıyla 20M token daha sürdürür (checkpoints/small-v2; kaynak korunur)
 #   egit-durum:  birimler, son günlük satırları, checkpoint'ler (salt okur)
 #   egit-durdur: SIGINT ile durdurur; interrupt.pt kaydedilir
 #   ornek:       son checkpoint'te doğrulama kaybı ve örnek Türkçe metin (eğitimi durdurmaz; 1 çekirdek, 1,2 GB)
@@ -218,6 +219,30 @@ egit_baslat() {
     --sample-prompt "Buğdayda azotlu gübreleme"
 }
 
+egit_devam() {
+  # small'ı yeni veri karışımıyla sürdürür (ön eğitimin devamı). Kaynak checkpoint değişmez:
+  # checkpoints/small/final.pt → checkpoints/small-v2/last.pt; eski doğrulama kümesinde ölçülen best_val
+  # yeni kümeyle karşılaştırılamayacağı için sıfırlanır. train.py --resume adım 1220'den 2441'e sürer.
+  # Tepe lr 3e-4: kosinüs takviminin ortasından başlarken lr ~1,65e-4 olur (6e-4 ile ~3,3e-4'e sıçrardı).
+  local kaynak="$LAB/checkpoints/small/final.pt" hedef="$LAB/checkpoints/small-v2"
+  [ -f "$LAB/veri/pretrain/meta.json" ] || { echo "Önce: veri (meta.json yok)"; exit 1; }
+  [ -f "$kaynak" ] || { echo "kaynak checkpoint yok: $kaynak"; exit 1; }
+  if birim_calisiyor "$VERI_BIRIM"; then echo "veri hazırlığı sürüyor; bitmesini bekleyin"; exit 1; fi
+  if birim_calisiyor "$EGITIM_BIRIM"; then echo "$EGITIM_BIRIM zaten çalışıyor"; exit 0; fi
+  install -d -o "$KULLANICI" -g "$KULLANICI" "$LAB/checkpoints" "$hedef"
+  if [ ! -f "$hedef/last.pt" ]; then
+    runuser -u "$KULLANICI" -- "$LAB/venv/bin/python" -c 'import sys, torch
+ck = torch.load(sys.argv[1], map_location="cpu", weights_only=False)
+ck["best_val"] = float("inf"); ck["devam_kaynagi"] = sys.argv[1]
+torch.save(ck, sys.argv[2]); print("devam başlangıcı: adım", ck["step"])' "$kaynak" "$hedef/last.pt"
+  fi
+  arka_plan "$EGITIM_BIRIM" "$LAB/ciktilar/egitim-small-v2.log" "$LAB/venv/bin/python" train.py \
+    --data-dir "$LAB/veri/pretrain" --ckpt-dir "$hedef" --preset small \
+    --block-size 1024 --batch-size 1 --accum-steps 16 --tokens "$(( EGITIM_TOKEN * 2 ))" --lr 3e-4 \
+    --eval-every 50 --eval-batches 4 --log-every 5 --no-compile --resume \
+    --sample-prompt "Buğdayda azotlu gübreleme"
+}
+
 egit_durum() {
   for b in "$VERI_BIRIM" "$EGITIM_BIRIM"; do
     printf '%s: %s\n' "$b" "$(systemctl is-active "$b" 2>/dev/null || true)"
@@ -226,7 +251,7 @@ egit_durum() {
   if [ -f "$LAB/veri/pretrain/meta.json" ]; then
     say "Veri (meta.json)"; head -c 900 "$LAB/veri/pretrain/meta.json"; echo
   fi
-  for g in veri egitim-baby egitim-small; do
+  for g in veri egitim-baby egitim-small egitim-small-v2; do
     [ -f "$LAB/ciktilar/$g.log" ] && { say "Son satırlar: $g.log"; tail -n 15 "$LAB/ciktilar/$g.log"; }
   done
   say "Checkpoint'ler"; ls -lh "$LAB"/checkpoints/*/ 2>/dev/null || echo "yok"
@@ -322,8 +347,9 @@ case "$ADIM" in
   olc) olc ;;
   veri) veri ;;
   egit-baslat) egit_baslat ;;
+  egit-devam) egit_devam ;;
   egit-durum) egit_durum ;;
   egit-durdur) egit_durdur ;;
   ornek) ornek ;;
-  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-durum | egit-durdur | ornek"; exit 2 ;;
+  *) echo "adım: kontrol | sifirla-liste | sifirla-uygula | kur | olc | veri | egit-baslat | egit-devam | egit-durum | egit-durdur | ornek"; exit 2 ;;
 esac
