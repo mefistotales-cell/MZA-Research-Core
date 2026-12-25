@@ -294,7 +294,13 @@ egit_durum() {
   for b in "$VERI_BIRIM" "$EGITIM_BIRIM" "$SFT_VERI_BIRIM"; do
     printf '%s: %s\n' "$b" "$(systemctl is-active "$b" 2>/dev/null || true)"
   done
-  free -m | head -2; uptime
+  free -m; uptime
+  say "Süreçler (mza) ve G/Ç"
+  ps -o pid,stat,etime,time,%cpu,%mem,rss,args -u "$KULLANICI" 2>/dev/null | cut -c1-160 | head -6 || true
+  vmstat 2 3 2>/dev/null | tail -3 || true
+  for p in $(pgrep -u "$KULLANICI" -f train.py 2>/dev/null); do
+    echo "train.py $p: $(grep -E '^(VmSwap|VmRSS)' /proc/$p/status 2>/dev/null | tr -s ' ' | tr '\n' ' ')"
+  done
   if [ -f "$LAB/veri/pretrain/meta.json" ]; then
     say "Veri (meta.json)"; head -c 900 "$LAB/veri/pretrain/meta.json"; echo
   fi
